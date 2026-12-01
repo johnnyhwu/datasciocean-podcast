@@ -55,15 +55,18 @@ git submodule update --init --remote blog
 - `NORMALIZATION.md`（逐字稿正規化規則）
 - 做冷讀前再讀 `COLD-READ.md`；遇到 TTS 異常看 `GEMINI-TTS.md`
 
-**先畫藍圖，絕不照文章標題平鋪直敘！** 在動筆寫 `zh.json` 前，先確定這四件事：
-1. **前 60 秒的衝突鉤子：** 最反直覺的實驗結果、最荒謬的現場插曲、或最顛覆常識的對比是什麼？
-2. **四幕劇弧線：**
+**先畫藍圖與字數預算，絕不照文章標題平鋪直敘！** 在動筆寫 `zh.json` 前，先確定這五件事：
+1. **目標時長與字數預算（避免初稿偏短或灌水）：**
+   - 依原文素材量決定目標時長：標準 **20–40 分鐘**（原文若真的偏短如 < 7,000 字，可自然落在 15–20 分鐘，絕不灌水）。
+   - **動筆前先配字數：** 中文約 **300 字元/分鐘**（目標 20–30 分鐘 → 規劃 **6,000–9,000 字元**、約 55–75 beats）；英文約 **850 字元/分鐘**（17,000–25,500 字元）。把總字數先分到四幕（第一幕 20–25%、第二幕 30–35%、第三幕 25–30%、第四幕 15–20%），避免寫完初稿才發現低於目標下限。
+2. **前 60 秒的衝突鉤子：** 最反直覺的實驗結果、最荒謬的現場插曲、或最顛覆常識的對比是什麼？
+3. **四幕劇弧線：**
    - 第一幕（0–8 分）：現場、賭注 + **前 5–8 分鐘先給一個小兌現**（不能全是背景鋪陳）
    - 第二幕（8–18 分）：核心機制拆解（用生活畫面）+ **埋下一個聽起來合理的預期**
    - 第三幕（18–26 分）：**打破預期、拆論文的台**（實驗設計的洞、隱藏限制、表格裡的真相）
    - 第四幕（26–35 分）：回收開場鉤子 + **提煉聽眾明天就能用的心智模型** + 留餘韻與下集期待
-3. **整集要記的三個數字（最多 3 個）：** 帶基準（從多少到多少），其餘數字一律口語模糊化（「將近七成」「快翻倍」）。
-4. **最可能讓聽眾滑走的工程細節：** 哪些實作細節該壓成一句比喻？哪些術語跟主線無關直接刪？
+4. **整集要記的三個數字（最多 3 個）：** 帶基準（從多少到多少），其餘數字一律口語模糊化（「將近七成」「快翻倍」）。
+5. **最可能讓聽眾滑走的工程細節：** 哪些實作細節該壓成一句比喻？哪些術語跟主線無關直接刪？
 
 ---
 
@@ -99,30 +102,30 @@ JSON 陣列格式：
 - **口語自然度與嵌入式白話：** 像在咖啡廳跟聰明朋友深聊。短句優先（15–25 字）、長短交錯；遇到專有名詞用**嵌入式白話**自然帶過，**封殺「先交代一個詞：XXX」**這類課堂說教句型（完整清單見 `NARRATION.md` 第四節）。
 - **⚠️ 插完路標必查相鄰重複：** 把每個 `signpost` 結尾和下一段開頭連起來唸一遍，修掉字面重複與**換句話說的跳針**。
 
-### `style` 風格提示（骨幹固定 + 語氣可微調，總長 ≤ 50 字）
+### `style` 風格提示（骨幹固定 + 短語氣尾巴，總長 ≤ 50 字）
 
 提示相對正文太長會讓 Gemini 回空音訊（`tts.py` 靠第一句的句號切出骨幹做降級，所以**第一句必須是固定骨幹**，且**提示語言必須與正文一致**）：
 
-- **中文骨幹：** `請用台灣人的口音說話，像台北的科技 podcast 主持人那樣。`
+- **中文骨幹（32 字）：** `請用台灣人的口音說話，像台北的科技 podcast 主持人那樣。`
 - **英文骨幹：** `Speak in a neutral American accent, like the host of a tech podcast.`
 
-下表是 14 種 role 的基準語氣尾巴。**允許依該段真實情緒微調第二句**（例如 `mechanism` 講到神來一筆時改成「語氣稍微加快，帶點挖到寶的興奮」），但整條 `style` 控制在 **40–50 字**以內：
+下表 14 種 role 的中文尾巴皆控制在 **13–15 字**（合計 **45–47 字**，穩壓 50 字上限內；僅 `b01_identity` 因必接 `brand.NAME_HINT` 為例外）。**允許依該段真實情緒微調第二句**（例如「語氣加快，帶點挖到寶的興奮」），但中文尾巴勿超過 17 字：
 
-| role | 中文基準語氣 | 英文基準語氣 |
+| role | 中文基準語氣（13–15 字） | 英文基準語氣 |
 |---|---|---|
-| `hook` | 語氣好奇帶點驚訝，像忍不住跟朋友丟一個反直覺謎題。 | Sound curious and intrigued, like pitching a counterintuitive puzzle to a friend. |
-| `identity` | 語氣親切俐落，像老朋友打招呼開場。 | Sound warm and crisp, greeting a friend. |
-| `promise` | 語氣有精神、篤定，像告訴朋友這集絕對值回票價。 | Sound upbeat and confident, telling a friend this is worth their time. |
-| `signpost` | 語氣俐落輕快，像自然轉彎帶進下一個話題。 | Sound crisp and brisk, pivoting smoothly into the next beat. |
-| `context` | 語氣平穩自然，把故事背景順順鋪開。 | Sound steady and conversational, setting the scene. |
-| `mechanism` | 語氣耐心清楚，像邊比劃邊拆給朋友看。 | Sound clear and engaged, walking a friend through how it works. |
-| `analogy` | 語氣輕鬆生動，像信手拈來一個生活比方。 | Sound relaxed and vivid, reaching for an everyday comparison. |
-| `evidence` | 語氣篤定乾脆，就事論事亮出關鍵數字。 | Sound grounded and matter-of-fact, laying out the numbers. |
-| `turn` | 語氣帶點驚訝跟好笑，像揭曉意想不到的反轉。 | Sound surprised and amused, revealing an unexpected twist. |
-| `recap` | 語氣沉穩收斂，幫聽眾把重點俐落收進口袋。 | Sound calm and grounded, pulling the thread together. |
-| `critique` | 語氣帶點懷疑與犀利，像抓到論文沒講的破綻。 | Sound skeptical and sharp, spotting a flaw the authors glossed over. |
-| `opinion` | 語氣坦率真誠，像聊到興頭上講自己的真心話。 | Sound candid and genuine, sharing what you really think. |
-| `payoff` | 語氣篤定有份量，節奏放慢把核心答案講透。 | Sound certain and resonant, landing the core answer cleanly. |
+| `hook` | 語氣好奇帶驚訝，像丟個謎題。 | Sound curious and intrigued, pitching a puzzle. |
+| `identity` | 語氣親切俐落，像跟朋友打招呼。 | Sound warm and crisp, greeting a friend. |
+| `promise` | 語氣有精神，像說這集很值得。 | Sound upbeat and confident, telling a friend why to stay. |
+| `signpost` | 語氣俐落輕快，自然轉下個話題。 | Sound crisp and brisk, pivoting to the next beat. |
+| `context` | 語氣平穩自然，順順鋪開背景。 | Sound steady and conversational, setting the scene. |
+| `mechanism` | 語氣耐心清楚，邊比劃邊拆解。 | Sound clear and engaged, explaining how it works. |
+| `analogy` | 語氣輕鬆生動，打個生活比方。 | Sound relaxed and vivid, giving an everyday comparison. |
+| `evidence` | 語氣篤定乾脆，就事論事報數。 | Sound grounded and matter-of-fact, stating the numbers. |
+| `turn` | 語氣帶點驚訝好笑，揭曉反轉。 | Sound surprised and amused, revealing a twist. |
+| `recap` | 語氣沉穩收斂，俐落收攏重點。 | Sound calm and grounded, pulling the thread together. |
+| `critique` | 語氣存疑犀利，點出隱藏破綻。 | Sound skeptical and sharp, spotting a flaw. |
+| `opinion` | 語氣坦率真誠，講自己的真心話。 | Sound candid and genuine, sharing what you think. |
+| `payoff` | 語氣篤定放慢，把答案講透。 | Sound certain and resonant, landing the core answer. |
 | `outro` | 語氣溫暖從容，留點餘韻收尾。 | Sound warm and unhurried, wrapping up with resonance. |
 
 **b01 節目名強制規則（`validate.py` 會擋）：**
@@ -273,7 +276,7 @@ uv run python pipeline/shownotes.py out/<slug>/en   # 若有英文版
 
 - **標題：**
   - `【名稱】`放頭端（只放名稱，不加「論文／解析」），方便搜尋與品牌識別；後方立刻接**白話問題或完整反差**（不接第二個術語、不放沒鋪墊的謎語半句）。
-  - **截斷比總字數重要：** 看 `shownotes.py` 印出的列表截斷預覽（中文前 25 字、英文前 45 字），略過 `【名稱】` 後**第一個子句要在截斷前收尾**。
+  - **截斷比總字數重要：** 看 `shownotes.py` 印出的列表截斷預覽（中文前 25 字、英文前 45 字，**包含開頭 `【名稱】` 在內**），第一個子句要在這個總字數內收尾；若括號內名稱本身很長，後面接的第一句鉤子就必須更精短。
   - 數字必須帶基準，塞不下就放到摘要；不要跟部落格標題一模一樣。
 - **摘要（`summary`，約 250 字內）：**
   1. 第一句直接講現象或衝突（能單獨站著，**禁用「這集我們要來聊聊…」**）。
