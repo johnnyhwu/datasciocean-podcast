@@ -19,7 +19,7 @@
 
 ## 一句話流程
 
-更新 `blog/` submodule 並深讀文章 → 定敘事弧線與寫 `beats.json` → `validate.py` 擋錯 → 合成前雙維度冷讀（逐字稿聽覺診斷 + show notes 文案冷讀，回饋一起修稿）→ **報價並等使用者說開始** → Gemini TTS 逐段合成 → Whisper 回轉驗證與修補 → 純 numpy/scipy 混音與 `-19 LUFS` 正規化 + `afconvert` 轉 `.m4a` → 產出 `SHOWNOTES.md` → 清理暫存與交付總結。
+更新 `blog/` submodule 並深讀文章 → 定敘事弧線與寫 `beats.json` → `validate.py` 擋錯 → 合成前雙維度冷讀（逐字稿聽覺診斷 + show notes 文案冷讀，回饋一起修稿）→ Gemini TTS 逐段合成（已獲長期授權，不必停等報價）→ Whisper 回轉驗證與修補 → 純 numpy/scipy 混音與 `-19 LUFS` 正規化 + `afconvert` 轉 `.m4a` → 產出 `SHOWNOTES.md` → 清理暫存與交付總結（含實際 TTS 費用與本機音檔完整絕對路徑）。
 有出的語言各走一次，**每個語言都要驗證**。
 
 ---
@@ -29,7 +29,7 @@
 - **絕不弄髒系統：** 一律使用 `uv run`，套件記在 `pyproject.toml`，Python 版本由 `.python-version` 指定。**嚴禁 `pip install`。**
 - **部落格原文一律讀 `blog/` submodule：** 開工前先跑 `git submodule update --init --remote blog`。**不要讀外部本機副本** —— 原文連結指向已發布的版本。
 - **零外部音訊系統依賴：** 響度正規化（BS.1770-4）、WSOLA 變速、混音全部由 `numpy + scipy` 自研實作，格式轉換用 macOS 內建 `afconvert`。**嚴禁引入 `ffmpeg`、`sox`、`rubberband`、`pydub`。**
-- **花費前必報價：** 呼叫任何付費 TTS API 前，必須先回報預估分鐘數與費用（約 US$0.015/分鐘），**等使用者明確說開始**。
+- **TTS 長期授權與成本回報：** Gemini TTS（約 US$0.015/分鐘）已獲使用者長期授權（2026-12-02），**完成冷讀後可直接執行合成，不必停等報價確認**；完成時務必於交付總結與 PR 回報實際預估費用與**本機最終 `.m4a`／`.wav` 完整絕對路徑**。其餘未授權的付費外部 API 仍須先報價再執行。
 - **金鑰安全：** 金鑰放在 `.env`（已 gitignore），腳本自動讀取。只需 `GEMINI_API_KEY`；檢查存在時只用 `grep -q '^GEMINI_API_KEY=.' .env`，**絕不印出或改動 `.env` / secrets**。
 - **Skill 路徑相容：** `.agents/skills/podcast/` 是唯一來源，**保留 `.claude/skills -> ../.agents/skills` symlink**。
 - **權重管理：** Whisper 模型權重放 `~/.cache/huggingface` 共用；若曾測試落選權重，定案後必須刪除。
@@ -111,7 +111,7 @@ docs/                選型紀錄與決策（執行流程不需讀取；PLAN.md 
 
 - 一律使用**繁體中文**溝通與回覆。
 - **Johnny 的耳朵是最終判準：** STT 分數與量測只是篩選器，不能推翻「好不好聽」。
-- **預設一路做完：** 只在**花 TTS 錢前**（報預估成本、冷讀已完成、等他說開始）與**全部完成後**（交付總結）停下來；使用者明講「逐步確認」才改為每步回報。
+- **預設一路做完：** 冷讀與 `validate.py` 全過後直接合成與混音，**全部完成後**一次交付總結（含本機最終音檔絕對路徑與 TTS 費用）供使用者收聽驗收；使用者明講「逐步確認」才改為每步回報。
 - **原文有矛盾時：** 節目裡刻意略過不講，在交付總結裡明確列出，不悄悄刪掉、也不去改部落格。
 - **收尾乾淨：** 刪掉本次實驗與暫存檔，明確告知最終交付檔路徑。
 

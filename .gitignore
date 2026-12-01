@@ -4,3 +4,6 @@ out/
 __pycache__/
 archive/
 .DS_Store
+
+# Per-repo git worktrees
+.worktrees/
