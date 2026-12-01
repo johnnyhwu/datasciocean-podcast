@@ -24,6 +24,16 @@ DEFAULT_VOICE = "voice_671rii51x0an"   # Johnny 的複製聲音
 SR = 24000   # Gemini TTS 的裸 PCM 就是這個取樣率,stitch.py 直接拼不轉換
 
 
+MIN_INTERVAL = 6.5      # 秒;10 RPM 上限再留一點餘裕
+_last_req = 0.0
+
+
+class RateLimited(Exception):
+    def __init__(self, secs, daily):
+        super().__init__(f"429 {'每日' if daily else '每分鐘'}限額,{secs}s 後可重試")
+        self.secs, self.daily = secs, daily
+
+
 def post_gemini(text, style, voice, model, key):
     """直連 Gemini interactions API。複製聲音(voice_… ID)只能走這條:
     聲音綁在建立它的 Google 專案上,OpenRouter 不支援。風格提示放在
@@ -36,9 +46,23 @@ def post_gemini(text, style, voice, model, key):
     body = {"model": model, "input": [{"type": "user_input", "content": [content]}],
             "response_format": {"type": "audio"},
             "generation_config": {"speech_config": [{"voice": voice}]}}
+    # Tier 1 限 10 次/分鐘、100 次/天,被拒的請求一樣吃配額。所以先自己控速,
+    # 429 則丟 RateLimited 給呼叫端:分鐘限額就等它說的秒數重試同一級,
+    # 每日限額就整批停下 —— 絕不能把 429 當成「空音訊」去降級提示
+    # (ep012 實測:12 段因此降級成功、語氣尾巴全掉,還燒光當日配額)。
+    global _last_req
+    wait = _last_req + MIN_INTERVAL - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _last_req = time.time()
     r = requests.post(GEMINI_URL, headers={"x-goog-api-key": key,
                                            "Content-Type": "application/json"},
                       json=body, timeout=300)
+    if r.status_code == 429:
+        m = re.search(r"retry in (?:(\d+)h)?(?:(\d+)m)?(\d+)s", r.text)
+        secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
+                + int(m.group(3))) if m else 60
+        raise RateLimited(secs, "per day" in r.text)
     if r.status_code != 200:
         print(f"    HTTP {r.status_code}: {r.text[:200]}", flush=True)
         return False, b""
@@ -87,6 +111,7 @@ def main():
 
     print(f"model={a.model}  voice={a.voice}  {len(items)} 段\n", flush=True)
     rows, chars, failed = [], 0, []
+    quota_out = False
     for i, it in enumerate(items, 1):
         w0 = out / f"{it['id']}.wav"
         if a.resume and w0.exists():
@@ -94,6 +119,9 @@ def main():
             rows.append({**it, "duration_s": round(len(arr)/sr, 2),
                          "chars_per_sec": round(len(it["text"])/(len(arr)/sr), 2),
                          "model": a.model, "voice": it.get("voice") or a.voice})
+            continue
+        if quota_out:
+            failed.append(it["id"])
             continue
         fmt = "pcm" if a.pcm else "mp3"
         # Gemini 的風格控制是把指示寫進 input 前綴,模型會照做但不會唸出來
@@ -121,35 +149,48 @@ def main():
         # Gemini 偶發回傳空音訊(官方文件承認需要重試邏輯),且沒有 seed
         # 可用,所以重試就是重骰 —— 這是正式 pipeline 也必須有的一層。
         ok = False
-        for lvl, stl in enumerate(ladder):
-            body["input"] = (stl + "\n\n" + it["text"]) if stl else it["text"]
-            for attempt in range(2):
-                try:
-                    if a.provider == "gemini":
-                        ok, pcm = post_gemini(it["text"], stl, v, a.model, key)
-                        if ok:
-                            break
-                        time.sleep(2)
-                        continue
-                    r = requests.post(URL, headers={"Authorization": f"Bearer {key}",
-                                                    "Content-Type": "application/json"},
-                                      json=body, timeout=300)
-                    ok = (r.status_code == 200 and len(r.content) > 2000
-                          and not r.headers.get("content-type", "").startswith("application/json"))
-                except requests.exceptions.RequestException as e:
-                    # 網路層錯誤(逾時、連線被斷)不算合成失敗,是暫時性的 ——
-                    # 30-40 分鐘的整集合成中途斷線機率不低,直接讓例外炸穿
-                    # 會中斷整支腳本,跟本檔開頭「單段失敗會記錄後跳過,
-                    # 不會中斷整集」的承諾矛盾。當一次失敗重試,不進提示降級。
-                    print(f"    網路錯誤,重試中:{e.__class__.__name__}", flush=True)
-                    ok = False
+        try:
+            for lvl, stl in enumerate(ladder):
+                body["input"] = (stl + "\n\n" + it["text"]) if stl else it["text"]
+                for attempt in range(2):
+                    try:
+                        if a.provider == "gemini":
+                            while True:
+                                try:
+                                    ok, pcm = post_gemini(it["text"], stl, v, a.model, key)
+                                    break
+                                except RateLimited as e:
+                                    if e.daily or e.secs > 600:
+                                        raise
+                                    print(f"    {e},等待後重試同一級", flush=True)
+                                    time.sleep(e.secs + 2)
+                            if ok:
+                                break
+                            time.sleep(2)
+                            continue
+                        r = requests.post(URL, headers={"Authorization": f"Bearer {key}",
+                                                        "Content-Type": "application/json"},
+                                          json=body, timeout=300)
+                        ok = (r.status_code == 200 and len(r.content) > 2000
+                              and not r.headers.get("content-type", "").startswith("application/json"))
+                    except requests.exceptions.RequestException as e:
+                        # 網路層錯誤(逾時、連線被斷)不算合成失敗,是暫時性的 ——
+                        # 30-40 分鐘的整集合成中途斷線機率不低,直接讓例外炸穿
+                        # 會中斷整支腳本,跟本檔開頭「單段失敗會記錄後跳過,
+                        # 不會中斷整集」的承諾矛盾。當一次失敗重試,不進提示降級。
+                        print(f"    網路錯誤,重試中:{e.__class__.__name__}", flush=True)
+                        ok = False
+                    if ok:
+                        break
+                    time.sleep(2)
                 if ok:
+                    if lvl:
+                        print(f"    提示降級到第 {lvl} 級({len(stl)} 字)才成功", flush=True)
                     break
-                time.sleep(2)
-            if ok:
-                if lvl:
-                    print(f"    提示降級到第 {lvl} 級({len(stl)} 字)才成功", flush=True)
-                break
+        except RateLimited as e:
+            # 每日配額用完:之後每段都必失敗,再打只是白燒,整批停下
+            print(f"    ✗ {e} —— 停止合成,配額重置後加 --resume 續跑", flush=True)
+            quota_out = True
         if not ok:
             print(f"    ✗ {it['id']} 全部降級都失敗,跳過", flush=True)
             failed.append(it["id"])
