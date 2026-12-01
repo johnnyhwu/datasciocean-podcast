@@ -99,12 +99,13 @@ CLAUSE_END = {"zh": re.compile(r"[？?，,：:；;。]"), "en": re.compile(r"[?:
 
 
 def report_style(m, chapters, lang):
-    """提醒式檢查,不擋產出:標點用對語言、標題前段讀得完一個子句。
+    """提醒式檢查,不擋產出:標點用對語言、列表截斷前讀得完第一個子句。
 
     標點:這是會反覆犯的錯,不能靠記得。中文旁邊出現半形 `,?!:;()`、
     或英文裡出現全形標點,都印出位置。
-    標題:列表只看得到前 N 字(見 TITLE_CUT)。把開頭的【名稱】略過之後,
-    第一個子句要在 N 字內收尾,否則列表上看到的是一句沒講完的話。
+    標題:列表只看得到前 N 字(見 TITLE_CUT,**包含開頭【名稱】**,與
+    report_copy 的截斷預覽採同一計數基準)。開頭【名稱】之後的第一個子句
+    要在總長度 N 字內收尾,否則列表上看到的是一句沒講完的話。
     """
     items = [("標題", m["title"]), ("摘要", m["summary"])]
     items += [(f"重點{i}", b) for i, b in enumerate(m["bullets"], 1)]
@@ -119,10 +120,20 @@ def report_style(m, chapters, lang):
               + (" …" if len(bad) > 3 else ""))
 
     t = m["title"]
-    start = LEAD_BRACKET.match(t).end() if LEAD_BRACKET.match(t) else 0
-    hit = CLAUSE_END[lang].search(t, start)
-    if not hit or hit.start() >= TITLE_CUT[lang]:
-        print(f"    ⚠ 標題前 {TITLE_CUT[lang]} 字讀不完一個子句 —— 列表上看到的是半句話")
+    cut = TITLE_CUT[lang]
+    m_lead = LEAD_BRACKET.match(t)
+    start = m_lead.end() if m_lead else 0
+    if start >= cut:
+        print(f"    ⚠ 開頭名稱就佔了 {start} 字,已超過列表前 {cut} 字預覽 —— "
+              f"列表上幾乎看不到後面的鉤子")
+    else:
+        hit = CLAUSE_END[lang].search(t, start)
+        if not hit:
+            print(f"    ⚠ 含開頭名稱在內,標題前 {cut} 字讀不完一個子句(缺子句標點) —— "
+                  f"列表上看到的是半句話")
+        elif hit.start() >= cut:
+            print(f"    ⚠ 含開頭名稱在內,列表前 {cut} 字讀不完第一個子句"
+                  f"(第 {hit.start() + 1} 字才收尾) —— 列表上看到的是半句話")
 
 
 def hhmmss(s: float) -> str:
