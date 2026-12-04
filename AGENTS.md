@@ -114,7 +114,7 @@ docs/                選型紀錄與決策（執行流程不需讀取；PLAN.md 
 - **預設一路做完：** 冷讀與 `validate.py` 全過後直接合成與混音，**全部完成後**一次交付總結（含本機最終音檔絕對路徑與 TTS 費用）供使用者收聽驗收；使用者明講「逐步確認」才改為每步回報。
 - **原文有矛盾時：** 節目裡刻意略過不講，在交付總結裡明確列出，不悄悄刪掉、也不去改部落格。
 - **收尾乾淨：** 刪掉本次實驗與暫存檔，明確告知最終交付檔路徑。
-- **上架後回補部落格文章 front matter：** 單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，必須到上游部落格 repo（`repos/johnnyhwu.github.io`，開獨立 worktree，**絕不直接修改本 repo 內的 `blog/` submodule**）對應文章的 `index.zh-tw.md`（有出英文版才同步補 `index.en.md`）回補 `podcastUrl` 與 `podcastDuration`（例如 `"25 min"`），文章標題下方會自動顯示「收聽 Podcast 導讀」膠囊入口；若單篇文章拆成多集，改用 `podcastEpisodes` 陣列（每項 `{ title, url, duration }`）append。
+- **上架後產出發布回執（不跨 repo 改部落格）：** 本 repo 只管 Podcast 製作，**絕不跨 repo 修改 `johnnyhwu.github.io`**。單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，只須在 `episodes/<slug>/publish-receipt.json` 寫入標準發布回執（含 `article`、`category`、`lang`、`title`、`url`、`duration`），後續由根目錄主控代理（`distribute` skill）統一回補部落格 front matter（`podcastUrl` / `podcastEpisodes`）。
 
 ## 尚未完成（非技術事項）
 
