@@ -15,7 +15,7 @@
 - 成本幾乎完全取決於**生成的音訊秒數**（24 kHz 音訊約每秒 25 token），與輸入文字長度幾乎無關。
 - 現行直連預估費率：**約 US$0.015 / 分鐘音訊**（`validate.py` 的 `COST_PER_MIN`；未對帳，2027 起定價可能調整）。
 - 一集 25–35 分鐘音訊，單語預估約 **US$0.4–0.6**（中英兩版時長相近，成本也相近，不是「英文貴三倍」）。
-- Google 沒有查詢餘額的 API，因此花錢前依 `validate.py` 估價回報使用者，交付時請使用者至 Google AI Studio billing 頁看實際扣款。
+- Google 沒有查詢餘額的 API；Gemini TTS 已獲長期授權可直接執行，交付總結時依 `validate.py` 估價回報，並請使用者至 Google AI Studio billing 頁看實際扣款。
 
 ---
 
