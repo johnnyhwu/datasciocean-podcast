@@ -301,6 +301,24 @@ uv run python pipeline/shownotes.py out/<slug>/en   # 若有英文版
 5. **冷讀摘要：** 跑了幾個 agent、抓到什麼共通卡點（前 60 秒／唸稿感／術語／期待落差）、修了什麼、哪些未再驗證。
 6. **流程反思：** 這次遇到的問題，以及 skill / pipeline 可再改進之處。
 
+### 上架後產出發布回執（`publish-receipt.json`）
+
+單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，於 `episodes/<slug>/publish-receipt.json` 寫入標準回執（完整契約見根目錄 `docs/contracts.md` 契約 1B；**絕不跨 repo 修改 `johnnyhwu.github.io`**，由根目錄 `distribute` skill 統一回補）：
+```json
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "<slug>",
+  "category": "<paper-intro|ai-concept|...>",
+  "article": "<blog-slug>",
+  "lang": "zh-tw",
+  "title": "<單集標題>",
+  "url": "<Spotify/Apple 公開單集連結>",
+  "duration": "<NN min>",
+  "published_at": "<ISO8601>"
+}
+```
+
 如需手機試聽短檔或壓縮檔，用內建 `afconvert` 轉 32 kbps（純語音）；比較音樂或混音品質時用 96 kbps 以上：
 ```bash
 afconvert -f m4af -d aac -b 32000 <in>.wav <out>.m4a

@@ -114,7 +114,8 @@ docs/                選型紀錄與決策（執行流程不需讀取；PLAN.md 
 - **預設一路做完：** 冷讀與 `validate.py` 全過後直接合成與混音，**全部完成後**一次交付總結（含本機最終音檔絕對路徑與 TTS 費用）供使用者收聽驗收；使用者明講「逐步確認」才改為每步回報。
 - **原文有矛盾時：** 節目裡刻意略過不講，在交付總結裡明確列出，不悄悄刪掉、也不去改部落格。
 - **收尾乾淨：** 刪掉本次實驗與暫存檔，明確告知最終交付檔路徑。
-- **上架後產出發布回執（不跨 repo 改部落格）：** 本 repo 只管 Podcast 製作，**絕不跨 repo 修改 `johnnyhwu.github.io`**。單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，只須在 `episodes/<slug>/publish-receipt.json` 寫入標準發布回執（含 `article`、`category`、`lang`、`title`、`url`、`duration`），後續由根目錄主控代理（`distribute` skill）統一回補部落格 front matter（`podcastUrl` / `podcastEpisodes`）。
+- **上架後產出發布回執（不跨 repo 改部落格）：** 本 repo 只管 Podcast 製作，**絕不跨 repo 修改 `johnnyhwu.github.io`**。單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，依根目錄 `docs/contracts.md` 契約 1B 在 `episodes/<slug>/publish-receipt.json` 寫入標準發布回執（必填 `schema_version`、`type: "podcast_episode"`、`episode_slug`、`category`、`article`、`lang`、`title`、`url`、`duration`、`published_at`），後續由根目錄主控代理（`distribute` skill）統一回補部落格 front matter（`podcastUrl` / `podcastEpisodes`）。
+- **Worktree 並發環境與文件同步**：在 `.worktrees/<task-slug>` 開工時，須初始化 `blog/` submodule（`git submodule update --init --remote blog`，唯讀切勿修改）並軟連結主 clone 的 `.env`；移除 worktree 前務必先將未版控 `out/<slug>` 移回主 clone 並 `rm -f .env`。若本 PR 修改 skill、腳本或跨 repo 交接契約，須於同 PR 同步更新本檔 `AGENTS.md`。
 
 ## 尚未完成（非技術事項）
 
