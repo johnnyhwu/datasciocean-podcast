@@ -12,12 +12,34 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).parent))
 from brand import (FOOTER, SHOW, ship_rate)
 from stitch import gap_for          # 停頓規則只有一份,時間戳才對得上音檔
+
+
+def append_utm(url: str, *, source: str, medium: str, campaign: str, content: str | None = None) -> str:
+    """依根目錄 docs/contracts.md 契約 6，為 datasciocean.com 連結冪等附加標準 UTM。"""
+    parts = urlsplit(url)
+    host = parts.netloc.lower()
+    if host not in ("datasciocean.com", "www.datasciocean.com"):
+        return url
+    existing = dict(parse_qsl(parts.query, keep_blank_values=True))
+    if "utm_source" in existing:
+        return url
+    q = parse_qsl(parts.query, keep_blank_values=True)
+    clean_campaign = re.sub(r"[^a-z0-9_-]", "", campaign.lower())[:80]
+    q.extend([
+        ("utm_source", source[:48]),
+        ("utm_medium", medium[:48]),
+        ("utm_campaign", clean_campaign),
+    ])
+    if content:
+        q.append(("utm_content", re.sub(r"[^a-z0-9_-]", "", content.lower())[:64]))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(q), parts.fragment))
 
 
 def timeline(out_dir: Path, rows):
@@ -160,8 +182,10 @@ def main():
                          f"在 beats 的 signpost 段加 \"chapter\" 欄位。")
 
     marks, total = timeline(out_dir, rows)
-    url = show["post"].format(category=meta.get("category", "paper-intro"),
-                              article=meta["article"])
+    raw_url = show["post"].format(category=meta.get("category", "paper-intro"),
+                                  article=meta["article"])
+    url = append_utm(raw_url, source="podcast", medium="shownotes",
+                     campaign=slug, content=f"blog_{lang}")
 
     L = [f"# {m['title']}", "", m["summary"], ""]
     L += [f"**{'這集你會知道' if lang == 'zh' else 'In this episode'}**", ""]
