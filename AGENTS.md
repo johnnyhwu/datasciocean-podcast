@@ -68,7 +68,7 @@ pipeline/            整條音訊與驗證管線（每支檔頭註解即文件�
   assemble.py        混音 + 正規化 + afconvert 轉 .m4a（人聲 + 片頭／轉場／片尾）
   master.py          純 numpy BS.1770-4 響度量測與正規化（含 --measure）
   speedup.py         純 numpy WSOLA 變速（assemble.py 引用）
-  shownotes.py       產出 SHOWNOTES.md + 發布前章節與截斷檢查
+  shownotes.py       產出 SHOWNOTES.md（原文連結自動附標準 UTM，見根目錄契約 6）+ 發布前章節與截斷檢查
   brand.py           節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
 .agents/skills/podcast/
   SKILL.md           做一集的完整 10 步驟 SOP 與指令
