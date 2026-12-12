@@ -3,21 +3,20 @@
 預設直連 Gemini interactions API,用 Johnny 自己的複製聲音
 (`voice_671rii51x0an`,2026-11-21 起全專案採用)。複製聲音綁在建立它的
 Google 專案上,只能直連,金鑰是 `.env` 的 `GEMINI_API_KEY`。
-`--provider openrouter` 是舊路徑(prebuilt voice 如 Zubenelgenubi),留著備用。
+(舊的 OpenRouter / prebuilt voice 路徑已於 2026-12 移除,見 git 歷史。)
 語氣一律靠 spec 裡每段自己的 `style` 提示表達。
 
 用法:
     uv run python pipeline/tts.py episodes/<slug>/zh.json out/<slug>/zh \
         [--resume] [--only b00_hook,b01_identity]
 """
-import os, sys, re, json, time, argparse, subprocess, tempfile
+import os, sys, re, json, time, argparse
 from pathlib import Path
 for _l in (Path(__file__).parent.parent / ".env").read_text().splitlines():
     if "=" in _l and not _l.strip().startswith("#"):
         _k, _v = _l.split("=", 1); os.environ.setdefault(_k.strip(), _v.strip())
 import requests, soundfile as sf
 
-URL = "https://openrouter.ai/api/v1/audio/speech"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 DEFAULT_MODEL = "gemini-3.8-flash-tts"
 DEFAULT_VOICE = "voice_671rii51x0an"   # Johnny 的複製聲音
@@ -36,7 +35,7 @@ class RateLimited(Exception):
 
 def post_gemini(text, style, voice, model, key):
     """直連 Gemini interactions API。複製聲音(voice_… ID)只能走這條:
-    聲音綁在建立它的 Google 專案上,OpenRouter 不支援。風格提示放在
+    聲音綁在建立它的 Google 專案上。風格提示放在
     speech_metadata,不接在正文前面。回傳 (ok, 裸 PCM bytes)。
     做法沿用 datasciocean-video 的 lib/tts_gemini.py(2026-11-10 實測)。"""
     import base64, io, wave
@@ -77,15 +76,6 @@ def post_gemini(text, style, voice, model, key):
     return len(raw) > 2000, raw
 
 
-def to_wav(mp3: bytes, dst: Path):
-    """mp3 -> 24k 單聲道 wav。用 macOS 內建 afconvert,不引入 ffmpeg 依賴。"""
-    with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
-        f.write(mp3); tmp = f.name
-    subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{SR}", "-c", "1",
-                    tmp, str(dst)], check=True, capture_output=True)
-    os.unlink(tmp)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec"); ap.add_argument("out")
@@ -94,15 +84,9 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--resume", action="store_true",
                     help="已存在的 wav 直接沿用,只補缺的")
-    ap.add_argument("--pcm", action="store_true",
-                    help="模型只支援 pcm 時使用(例如 Gemini TTS)")
-    ap.add_argument("--provider", choices=["openrouter", "gemini"], default="gemini",
-                    help="gemini = 直連 Gemini(複製聲音必須走這條,金鑰 GEMINI_API_KEY)")
     a = ap.parse_args()
 
-    key = os.environ["GEMINI_API_KEY" if a.provider == "gemini" else "OPENROUTER_API_KEY"]
-    if a.provider == "gemini":
-        a.pcm = True                             # interactions API 只回 PCM / WAV
+    key = os.environ["GEMINI_API_KEY"]
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     items = json.loads(Path(a.spec).read_text())
     if a.only:
@@ -123,10 +107,8 @@ def main():
         if quota_out:
             failed.append(it["id"])
             continue
-        fmt = "pcm" if a.pcm else "mp3"
-        # Gemini 的風格控制是把指示寫進 input 前綴,模型會照做但不會唸出來
-        # (實測 s2_style_en:指示沒有出現在轉錄裡)。指示不計入比對文字,
-        # 否則相似度會被指示本身拉低。
+        # 風格提示放在 speech_metadata(見 post_gemini),模型會照做但不會唸出來。
+        # 指示不計入比對文字,否則相似度會被指示本身拉低。
         # 風格提示相對正文太長時,Gemini 會穩定回 502 空音訊(實測:45 字提示
         # 配 24 字正文必掛,同樣提示配 60 字正文正常)。所以準備一組由長到短的
         # 提示,失敗就降級,最後一級是完全不帶提示 —— 寧可少一點語氣也要有音檔。
@@ -142,37 +124,23 @@ def main():
             ladder += [head, floor, ""]
         ladder = list(dict.fromkeys(ladder))     # 去重且保序
         v = it.get("voice") or a.voice           # spec 可逐筆指定音色
-        body = {"model": a.model, "input": it["text"], "response_format": fmt}
-        if v:
-            body["voice"] = v
         t0 = time.time()
         # Gemini 偶發回傳空音訊(官方文件承認需要重試邏輯),且沒有 seed
         # 可用,所以重試就是重骰 —— 這是正式 pipeline 也必須有的一層。
         ok = False
         try:
             for lvl, stl in enumerate(ladder):
-                body["input"] = (stl + "\n\n" + it["text"]) if stl else it["text"]
                 for attempt in range(2):
                     try:
-                        if a.provider == "gemini":
-                            while True:
-                                try:
-                                    ok, pcm = post_gemini(it["text"], stl, v, a.model, key)
-                                    break
-                                except RateLimited as e:
-                                    if e.daily or e.secs > 600:
-                                        raise
-                                    print(f"    {e},等待後重試同一級", flush=True)
-                                    time.sleep(e.secs + 2)
-                            if ok:
+                        while True:
+                            try:
+                                ok, pcm = post_gemini(it["text"], stl, v, a.model, key)
                                 break
-                            time.sleep(2)
-                            continue
-                        r = requests.post(URL, headers={"Authorization": f"Bearer {key}",
-                                                        "Content-Type": "application/json"},
-                                          json=body, timeout=300)
-                        ok = (r.status_code == 200 and len(r.content) > 2000
-                              and not r.headers.get("content-type", "").startswith("application/json"))
+                            except RateLimited as e:
+                                if e.daily or e.secs > 600:
+                                    raise
+                                print(f"    {e},等待後重試同一級", flush=True)
+                                time.sleep(e.secs + 2)
                     except requests.exceptions.RequestException as e:
                         # 網路層錯誤(逾時、連線被斷)不算合成失敗,是暫時性的 ——
                         # 30-40 分鐘的整集合成中途斷線機率不低,直接讓例外炸穿
@@ -196,13 +164,9 @@ def main():
             failed.append(it["id"])
             continue
         w = out / f"{it['id']}.wav"
-        if a.pcm:
-            # 裸 PCM 無檔頭:Gemini TTS 為 24kHz / 16-bit / 單聲道
-            import numpy as np
-            sf.write(str(w), np.frombuffer(pcm if a.provider == "gemini" else r.content,
-                                           dtype="<i2"), SR)
-        else:
-            to_wav(r.content, w)
+        # 裸 PCM 無檔頭:Gemini TTS 為 24kHz / 16-bit / 單聲道
+        import numpy as np
+        sf.write(str(w), np.frombuffer(pcm, dtype="<i2"), SR)
         arr, sr = sf.read(str(w))
         dur = len(arr) / sr
         cps = len(it["text"]) / dur if dur else 0

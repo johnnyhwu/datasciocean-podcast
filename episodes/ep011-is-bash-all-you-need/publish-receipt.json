@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep011-is-bash-all-you-need",
+  "category": "paper-intro",
+  "article": "is-bash-all-you-need",
+  "lang": "zh-tw",
+  "title": "【Is Bash All You Need】讓 AI 自己動手做事，給它一整套專用工具，為什麼分數反而輸給一個打指令的視窗？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/Is-Bash-All-You-Need-AI-e3spk6n",
+  "duration": "20 min",
+  "published_at": "2026-11-28T09:00:00+08:00"
+}

@@ -1,4 +1,4 @@
-"""beats.json 的結構檢查 —— 在合成之前擋下問題,對應 PLAN.md 原則二「fail fast」。
+"""beats.json 的結構檢查 —— 在合成之前擋下問題,對應 AGENTS.md 設計原則「fail fast」。
 
 合成一集要 30 分鐘,所以所有能靠讀稿子發現的問題都必須在這一步攔下來。
 
@@ -22,8 +22,9 @@ BODY = {"context", "mechanism", "evidence", "analogy"}
 
 # Gemini TTS 的成本幾乎完全由輸出音訊長度決定(見 reference/GEMINI-TTS.md),
 # 跟輸入字元數無關。直連 Gemini 的音訊輸出 US$9/百萬 token,每秒約 25 token
-# → 約 US$0.0135/分鐘(未對帳;2027-01-01 起據稱加倍,屆時改成 0.03)。
-# 舊的 OpenRouter 實測:ep002 38 分鐘 US$1.15。
+# → 約 US$0.0135/分鐘,取整估 0.015(未對帳)。
+# **2027-01-01 起費率可能調整(據稱加倍)**:屆時以 Google AI Studio 帳單為準,
+# 確認後同步改這裡與 AGENTS.md 的費率。
 COST_PER_MIN = 0.015
 
 # Gemini 實測:提示相對正文太長會穩定回 502 空音訊。
@@ -201,12 +202,39 @@ def check(items, lang):
     return errs, warns, c, L, cfg
 
 
+# 集數目錄命名:`ep<三位數>-<短名>`(短名小寫英數與連字號)。slug 同時是
+# out/ 路徑、Release tag、feed 狀態與 UTM utm_campaign 的 key,寫錯會在下游
+# 一路錯下去,所以在合成前就擋。三位數必須跟 meta.json 的 `number` 一致。
+SLUG_RE = re.compile(r"^ep(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def check_slug(ep_dir: Path):
+    """回傳 (errs, warns)。meta.json 還沒寫(剛開始寫稿)只提醒不擋。"""
+    errs, warns = [], []
+    slug = ep_dir.name
+    m = SLUG_RE.match(slug)
+    if not m:
+        errs.append(f"集數目錄「{slug}」不符合 ep<三位數>-<短名> 格式"
+                    f"(例:ep015-some-article,短名用小寫英數與連字號)")
+        return errs, warns
+    meta = ep_dir / "meta.json"
+    if not meta.exists():
+        warns.append(f"{slug}/meta.json 還沒建立,無法核對集數編號")
+        return errs, warns
+    number = json.loads(meta.read_text()).get("number")
+    if number != int(m.group(1)):
+        errs.append(f"目錄編號 ep{m.group(1)} 與 meta.json 的 number={number} 不一致")
+    return errs, warns
+
+
 def main():
     p = Path(sys.argv[1])
     items = json.loads(p.read_text())
     lang = sys.argv[2] if len(sys.argv) > 2 else detect_lang(
         [x.get("text", "") for x in items])
     errs, warns, c, L, cfg = check(items, lang)
+    s_errs, s_warns = check_slug(p.resolve().parent)
+    errs, warns = s_errs + errs, s_warns + warns
 
     tot = sum(L)
     lo, hi = cfg["cpm"]

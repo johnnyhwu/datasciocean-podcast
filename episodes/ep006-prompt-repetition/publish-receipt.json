@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep006-prompt-repetition",
+  "category": "paper-intro",
+  "article": "prompt-repetition",
+  "lang": "zh-tw",
+  "title": "【Prompt Repetition】題目貼兩遍，AI 答對的機率會變高嗎？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/Prompt-RepetitionAI-e3qrnji",
+  "duration": "23 min",
+  "published_at": "2026-10-24T09:30:00+08:00"
+}

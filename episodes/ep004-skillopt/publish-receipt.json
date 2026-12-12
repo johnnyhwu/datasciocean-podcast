@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep004-skillopt",
+  "category": "paper-intro",
+  "article": "skillopt",
+  "lang": "zh-tw",
+  "title": "【SkillOpt】AI 老是重複犯錯？不改 AI 本身，只改它讀的操作手冊，能讓它少犯錯嗎？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/SkillOptAI--AI-e3q9o4o",
+  "duration": "29 min",
+  "published_at": "2026-10-10T17:09:33+08:00"
+}

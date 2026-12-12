@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep005-adaptive-chunking",
+  "category": "paper-intro",
+  "article": "adaptive-chunking",
+  "lang": "zh-tw",
+  "title": "【Adaptive Chunking】AI 查公司文件老答非所問？可能是文件被切成小塊的方式出了問題",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/Adaptive-ChunkingAI-e3qjs8q",
+  "duration": "29 min",
+  "published_at": "2026-10-17T09:30:00+08:00"
+}

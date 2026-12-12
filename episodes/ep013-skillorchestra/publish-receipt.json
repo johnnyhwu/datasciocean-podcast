@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep013-skillorchestra",
+  "category": "paper-intro",
+  "article": "skillorchestra",
+  "lang": "zh-tw",
+  "title": "【SkillOrchestra】多個 AI 分工，誰來派？小模型照一本手冊派工，比 GPT-5 當主管更準也更省",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/SkillOrchestra-AI--GPT-5-e3tlg6q",
+  "duration": "24 min",
+  "published_at": "2026-12-12T09:30:00+08:00"
+}

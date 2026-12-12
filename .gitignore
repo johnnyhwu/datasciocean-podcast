@@ -7,3 +7,6 @@ archive/
 
 # Per-repo git worktrees
 .worktrees/
+
+# 自管 RSS 的本地產物(公開版本在 datasciocean-podcast-feed repo)
+feed/*/
