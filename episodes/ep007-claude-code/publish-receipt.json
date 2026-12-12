@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep007-claude-code",
+  "category": "ai-concept",
+  "article": "claude-code",
+  "lang": "zh-tw",
+  "title": "【Claude Code】AI 寫程式助手，怎麼自己動手幫你改程式？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/Claude-CodeAI-e3qv9se",
+  "duration": "25 min",
+  "published_at": "2026-10-31T09:00:00+08:00"
+}

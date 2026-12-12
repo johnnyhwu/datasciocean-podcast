@@ -305,6 +305,14 @@ uv run python pipeline/shownotes.py out/<slug>/en   # 若有英文版
 5. **冷讀摘要：** 跑了幾個 agent、抓到什麼共通卡點（前 60 秒／唸稿感／術語／期待落差）、修了什麼、哪些未再驗證。
 6. **流程反思：** 這次遇到的問題，以及 skill / pipeline 可再改進之處。
 
+### 上架（自管 RSS，對外發布要 Johnny 明確同意）
+
+交付總結後，**先跑 dry-run** 讓 feed 能被檢查（不需要同意）：
+```bash
+uv run python pipeline/publish_rss.py --episode <slug> --lang zh --out-dir <主 clone 絕對路徑>/out
+```
+把驗證結果放進交付總結。**Johnny 明確同意後**才加 `--confirm`：上傳 GitHub Release、推送公開 feed、更新 `feed/state.json`。架構與設定值見 `docs/DISTRIBUTION.md`。
+
 ### 上架後產出發布回執（`publish-receipt.json`）
 
-單集正式上架並取得公開單集連結後，寫 `episodes/<slug>/publish-receipt.json`。**欄位以根目錄 `docs/contracts.md` 契約 1B 為唯一來源**，不要照記憶寫：`lang` 填 `zh-tw`／`en`，`duration` 寫成 `"NN min"`。**絕不跨 repo 修改 `johnnyhwu.github.io`**，部落格 front matter 由根目錄 `distribute` skill 回補。
+平台出現該集、取得公開單集連結後，用 `uv run python pipeline/publish_rss.py --episode <slug> --receipt-url <連結>` 產生回執，寫進 `episodes/<slug>/publish-receipt.json`，連同 `feed/state.json` 一起 commit。**欄位以根目錄 `docs/contracts.md` 契約 1B 為唯一來源**，不要照記憶寫：`lang` 填 `zh-tw`／`en`，`duration` 寫成 `"NN min"`。**絕不跨 repo 修改 `johnnyhwu.github.io`**，部落格 front matter 由根目錄 `distribute` skill 回補。

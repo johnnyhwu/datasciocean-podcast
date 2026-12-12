@@ -22,9 +22,10 @@
 - **原文只讀 `blog/` submodule：** 開工先跑 `git submodule update --init --remote blog`（唯讀）。**不讀外部本機副本**，因為原文連結指向已發布的版本。
 - **零外部音訊依賴：** 響度正規化（BS.1770-4）、WSOLA 變速、混音全用 `numpy + scipy` 自研，格式轉換用 macOS 內建 `afconvert`。**嚴禁 `ffmpeg`、`sox`、`rubberband`、`pydub`。**
 - **TTS 授權與成本：** Gemini TTS 已獲長期授權（2026-12-02），冷讀與 `validate.py` 通過後直接合成，不必停等報價。費率估 **US$0.015/分鐘**（`validate.py` 的 `COST_PER_MIN`），**2027-01-01 起可能調整（據稱加倍），屆時以帳單為準並同步更新**。交付總結與 PR 要回報實際估算費用與**本機最終 `.m4a`／`.wav` 完整絕對路徑**。其他未授權的付費 API 仍須先報價。
-- **金鑰：** 只有 `GEMINI_API_KEY`，放在 `.env`（已 gitignore）。檢查存在時只用 `grep -q '^GEMINI_API_KEY=.' .env`，**絕不印出或改動 `.env`**。
+- **金鑰：** 唯一的金鑰是 `GEMINI_API_KEY`，放在 `.env`（已 gitignore）。檢查存在時只用 `grep -q '^GEMINI_API_KEY=.' .env`，**絕不印出或改動 `.env`**。發布用的 `PODCAST_OWNER_EMAIL` 不是機密，也放 `.env`。發布走本機已登入的 `gh` CLI，不另外加金鑰。
 - **Skill 路徑：** `.agents/skills/podcast/` 是唯一來源，**保留 `.claude/skills -> ../.agents/skills` symlink**。
 - **權重：** Whisper 權重放 `~/.cache/huggingface` 共用；測試落選的權重定案後要刪除。
+- **發布紅線：** `publish_rss.py` 預設 dry-run。**加 `--confirm`（上傳 Release、推送公開 feed）屬對外公開發布，每次都要 Johnny 明確同意。** `feed/state.json` 裡已發布的 `guid` **永不修改**，改了平台會產生重複集數。
 
 ---
 
@@ -67,6 +68,9 @@ pipeline/            整條音訊與驗證管線（每支檔頭註解即文件�
   speedup.py         純 numpy WSOLA 變速
   shownotes.py       產出 SHOWNOTES.md（原文連結自動附 UTM）+ 章節與截斷檢查
   brand.py           節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
+  publish_rss.py     自管 RSS：GitHub Releases 放音檔、GitHub Pages 放 feed.xml（預設 dry-run + 結構驗證）
+feed/state.json      已發布紀錄（guid／pubDate／發布時標題／Release tag／大小／長度），進版控
+feed/<lang>/feed.xml dry-run 產物（gitignore）；公開版本在 johnnyhwu/datasciocean-podcast-feed
 .agents/skills/podcast/
   SKILL.md           做一集的完整 SOP
   reference/         NARRATION / NORMALIZATION / COLD-READ / GEMINI-TTS（寫稿前必讀）
@@ -91,10 +95,11 @@ docs/                DISTRIBUTION.md（發布與 RSS 規範）＋選型與研究
 
 ## 發布現況與合規
 
-- **平台：同時上 Spotify 與 Apple Podcasts**（2026-12-12 拍板）。ep001–ep013 目前由 Spotify for Creators（Anchor）託管，遷移到自管 RSS 的規劃見 `docs/DISTRIBUTION.md`。
+- **平台：同時上 Spotify 與 Apple Podcasts**（2026-12-12 拍板），改用**自管 RSS**：音檔放公開 repo `johnnyhwu/datasciocean-podcast-feed` 的 GitHub Releases（每集一個 tag，例 `ep014-zh`），`feed.xml` 與封面由 GitHub Pages 提供（`https://datasciocean.com/datasciocean-podcast-feed/zh/feed.xml`）。架構、設定值、遷移手冊與日常發布指令見 **`docs/DISTRIBUTION.md`**。
+- **遷移狀態：** ep001–ep013 原本由 Spotify for Creators 託管（舊 feed `https://anchor.fm/s/117744fec/podcast/rss`）。guid、pubDate 與 Spotify 連結已遷進 `feed/state.json`，回執也已補齊。尚未執行 `--confirm`，也還沒在平台設定轉址。
 - **不揭露 AI 語音：** 節目用 Johnny 的複製聲音，音訊與 show notes 一律不寫 AI 合成。Johnny 已知 Apple Podcasts 準則 1.11，**明確確認維持不揭露、風險自負**（2026-11-21 決定，2026-12-12 擴及 Apple 時再次確認）。
 - **對外發布要先取得同意：** 上傳音檔、更新公開 feed 都屬對外公開發布，比照根目錄 §4.3，須 Johnny 明確同意才能執行。
-- **上架後寫發布回執：** 取得公開單集連結後，依根目錄 `docs/contracts.md` **契約 1B** 寫 `episodes/<slug>/publish-receipt.json`。部落格 front matter 由根目錄 `distribute` skill 回補，**本 repo 絕不跨 repo 修改 `johnnyhwu.github.io`**。
+- **上架後寫發布回執：** 取得公開單集連結後，依根目錄 `docs/contracts.md` **契約 1B** 寫 `episodes/<slug>/publish-receipt.json`（用 `publish_rss.py --episode <slug> --receipt-url <連結>` 產生）。部落格 front matter 由根目錄 `distribute` skill 回補，**本 repo 絕不跨 repo 修改 `johnnyhwu.github.io`**。
 
 ---
 
@@ -130,4 +135,5 @@ docs/                DISTRIBUTION.md（發布與 RSS 規範）＋選型與研究
 
 ## 尚未完成（非技術事項）
 
+- **自管 RSS 上線：** 決定最終 feed 網域（第一次提交平台前就要定）→ `.env` 設 `PODCAST_OWNER_EMAIL` → `--all --confirm` → Spotify for Creators 設轉址 → 提交 Apple Podcasts Connect（步驟見 `docs/DISTRIBUTION.md` 第五節）。
 - **Pixabay 授權條款快照：** 把 `docs/MUSIC.md` 內三個 Pixabay 網址各存一份截圖或 PDF 留證，這件只有 Johnny 能做。

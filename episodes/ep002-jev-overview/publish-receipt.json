@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep002-jev-overview",
+  "category": "ai-concept",
+  "article": "jev-overview",
+  "lang": "zh-tw",
+  "title": "又一個號稱超越 GPT 的神話？聊聊 Jev 的 193 倍跑分是如何「精選」出來的",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/GPT--Jev--193-e3pc58p",
+  "duration": "36 min",
+  "published_at": "2026-09-25T13:00:02+08:00"
+}

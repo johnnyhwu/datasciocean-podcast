@@ -1,7 +1,7 @@
 """節目的固定字串 —— 名稱、網址、簡介。
 
 單獨一支的理由:這些字串會被 validate.py(擋稿)、shownotes.py(產出)
-以及日後的 RSS 腳本同時用到。散在各處就會漂移。
+以及 publish_rss.py(自管 RSS)同時用到。散在各處就會漂移。
 
 中英是**兩個獨立節目**,不是同一個節目的兩種語言 —— RSS 的 <language>
 是節目層級的單一欄位,混語言會被 Apple 以「Incorrect Language」退件。

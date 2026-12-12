@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep009-agentopt",
+  "category": "paper-intro",
+  "article": "agentopt",
+  "lang": "zh-tw",
+  "title": "【AgentOpt】幾個 AI 分工合作，讓最強的負責規劃，為什麼答對的反而更少？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/AgentOpt-AI-e3rt5b7",
+  "duration": "23 min",
+  "published_at": "2026-11-14T09:30:00+08:00"
+}

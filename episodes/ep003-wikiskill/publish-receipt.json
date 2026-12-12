@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep003-wikiskill",
+  "category": "paper-intro",
+  "article": "wikiskill",
+  "lang": "zh-tw",
+  "title": "【WikiSkill 研究解析】AI 老是重複犯錯？讓它自己寫一本「失敗筆記」，真的有用嗎？",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/WikiSkill-AI-e3prn9k",
+  "duration": "31 min",
+  "published_at": "2026-10-04T16:28:32+08:00"
+}

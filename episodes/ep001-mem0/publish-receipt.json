@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "type": "podcast_episode",
+  "episode_slug": "ep001-mem0",
+  "category": "paper-intro",
+  "article": "mem0",
+  "lang": "zh-tw",
+  "title": "【Mem0 深度拆解】知識圖譜輸了論文卻不說？AI Agent 長期記憶只要 4 個動作",
+  "url": "https://podcasters.spotify.com/pod/show/datasciocean/episodes/Mem0-AI-Agent--4-e3p45a7",
+  "duration": "27 min",
+  "published_at": "2026-09-20T11:31:07+08:00"
+}
