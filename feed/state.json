@@ -10,7 +10,10 @@
         "release_tag": "ep013-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:23:54",
-        "anchor_length": 22517295
+        "anchor_length": 22517295,
+        "length": 22517295,
+        "duration_s": 1434.15,
+        "uploaded": true
       },
       "ep012-videojev": {
         "guid": "e611b2b3-6789-4cf6-9fb0-98bbaa026ea3",
@@ -20,7 +23,10 @@
         "release_tag": "ep012-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:19:00",
-        "anchor_length": 17929752
+        "anchor_length": 17929752,
+        "length": 17929752,
+        "duration_s": 1140.69,
+        "uploaded": true
       },
       "ep011-is-bash-all-you-need": {
         "guid": "69010816-efc9-427c-96dc-c6aa82beb876",
@@ -30,7 +36,10 @@
         "release_tag": "ep011-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:20:14",
-        "anchor_length": 19051890
+        "anchor_length": 19051890,
+        "length": 19051890,
+        "duration_s": 1214.27,
+        "uploaded": true
       },
       "ep010-jevact": {
         "guid": "98ef77b7-5244-4446-80f1-e5e95cd6bb9c",
@@ -40,7 +49,10 @@
         "release_tag": "ep010-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:21:56",
-        "anchor_length": 20692903
+        "anchor_length": 20692903,
+        "length": 20692903,
+        "duration_s": 1316.56,
+        "uploaded": true
       },
       "ep009-agentopt": {
         "guid": "0fa90250-522b-4bcc-b7a1-f82966b47fdf",
@@ -50,7 +62,10 @@
         "release_tag": "ep009-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:23:02",
-        "anchor_length": 21611741
+        "anchor_length": 21611741,
+        "length": 21611741,
+        "duration_s": 1382.06,
+        "uploaded": true
       },
       "ep008-verbalized-sampling": {
         "guid": "a37158ad-1107-4a17-8471-112bb275bfa3",
@@ -60,7 +75,10 @@
         "release_tag": "ep008-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:19:46",
-        "anchor_length": 18523926
+        "anchor_length": 18523926,
+        "length": 18523926,
+        "duration_s": 1186.07,
+        "uploaded": true
       },
       "ep007-claude-code": {
         "guid": "d67c051d-1b53-4b60-9a96-e44721d0fb44",
@@ -70,7 +88,10 @@
         "release_tag": "ep007-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:24:45",
-        "anchor_length": 23273121
+        "anchor_length": 23273121,
+        "length": 23273121,
+        "duration_s": 1485.38,
+        "uploaded": true
       },
       "ep006-prompt-repetition": {
         "guid": "472916bf-dda9-4c41-b4f4-da37737522a0",
@@ -80,7 +101,10 @@
         "release_tag": "ep006-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:22:59",
-        "anchor_length": 21632833
+        "anchor_length": 21632833,
+        "length": 21632833,
+        "duration_s": 1379.0,
+        "uploaded": true
       },
       "ep005-adaptive-chunking": {
         "guid": "9b79d5a7-5250-4d26-8edb-52a9aa3a8312",
@@ -90,7 +114,10 @@
         "release_tag": "ep005-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:29:06",
-        "anchor_length": 27417003
+        "anchor_length": 27417003,
+        "length": 27417003,
+        "duration_s": 1746.56,
+        "uploaded": true
       },
       "ep004-skillopt": {
         "guid": "b5a69828-430f-4abb-b619-682a3952298b",
@@ -100,7 +127,10 @@
         "release_tag": "ep004-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:28:32",
-        "anchor_length": 26888098
+        "anchor_length": 26888098,
+        "length": 26888098,
+        "duration_s": 1712.6,
+        "uploaded": true
       },
       "ep003-wikiskill": {
         "guid": "59cbfb46-26ef-4063-8e3c-382ac67e4fda",
@@ -110,7 +140,10 @@
         "release_tag": "ep003-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:31:08",
-        "anchor_length": 29336684
+        "anchor_length": 29336684,
+        "length": 29336684,
+        "duration_s": 1868.88,
+        "uploaded": true
       },
       "ep002-jev-overview": {
         "guid": "408f86fa-854d-4ed1-a9fb-957b11c20d12",
@@ -120,7 +153,10 @@
         "release_tag": "ep002-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:35:51",
-        "anchor_length": 33821698
+        "anchor_length": 33821698,
+        "length": 33821698,
+        "duration_s": 2151.897,
+        "uploaded": true
       },
       "ep001-mem0": {
         "guid": "bf669f7f-8875-47f9-9daf-5f484cd731f2",
@@ -130,7 +166,19 @@
         "release_tag": "ep001-zh",
         "source": "anchor-migration",
         "anchor_duration": "00:26:56",
-        "anchor_length": 25368165
+        "anchor_length": 25368165,
+        "length": 25368165,
+        "duration_s": 1616.427,
+        "uploaded": true
+      },
+      "ep014-coding-agents-spend-your-money": {
+        "guid": "972bc670-c990-5f01-b63b-48ee7d82a400",
+        "pub_date": "Sat, 19 Dec 2026 09:00:00 +0800",
+        "title": "【AI 寫程式的帳單】錢多半花在重讀對話，不在寫：同一題重跑能差 30 倍",
+        "release_tag": "ep014-zh",
+        "length": 19726361,
+        "duration_s": 1255.52,
+        "uploaded": true
       }
     },
     "migrated_from": {

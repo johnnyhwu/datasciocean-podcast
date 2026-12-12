@@ -311,7 +311,7 @@ uv run python pipeline/shownotes.py out/<slug>/en   # 若有英文版
 ```bash
 uv run python pipeline/publish_rss.py --episode <slug> --lang zh --out-dir <主 clone 絕對路徑>/out
 ```
-把驗證結果放進交付總結。**Johnny 明確同意後**才加 `--confirm`：上傳 GitHub Release、推送公開 feed、更新 `feed/state.json`。架構與設定值見 `docs/DISTRIBUTION.md`。
+把驗證結果和排定的上架時間放進交付總結（新集數預設排到下一個週六台北 09:00）。**Johnny 明確同意後**才加 `--confirm`：先上傳 GitHub Release，把排程寫進發布 repo，更新 `feed/state.json`；到期時由發布 repo 的 Actions 自動編進 feed。架構與設定值見 `docs/DISTRIBUTION.md`。
 
 ### 上架後產出發布回執（`publish-receipt.json`）
 

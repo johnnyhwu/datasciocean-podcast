@@ -1,0 +1,47 @@
+# 由 datasciocean-podcast/pipeline/feed_repo_template/ 產生,改那邊再 --confirm 推送。
+# 每週六台北 09:00 把 pubDate 到期的集數編進 <lang>/feed.xml(音檔早已在 Releases)。
+name: publish-due
+
+on:
+  schedule:
+    - cron: "0 1 * * 6"     # 週六 01:00 UTC = 台北 09:00
+    - cron: "30 2 * * 6"    # 保險:排程偶爾延遲或漏跑時補一次(冪等)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publish-due
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rebuild feeds with due episodes
+        run: |
+          for lang in zh en; do
+            if [ -f "$lang/episodes.json" ]; then
+              python3 scripts/build_feed.py "$lang"
+            fi
+          done
+
+      - name: Commit and push if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- '*/feed.xml'
+          if git diff --cached --quiet; then
+            echo "沒有到期的新集數,feed 不變"
+            exit 0
+          fi
+          git commit -m "feed: publish due episodes ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push
+          # GITHUB_TOKEN 的 push 不一定觸發 Pages 重建,明確要求一次
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true

@@ -68,9 +68,11 @@ pipeline/            整條音訊與驗證管線（每支檔頭註解即文件�
   speedup.py         純 numpy WSOLA 變速
   shownotes.py       產出 SHOWNOTES.md（原文連結自動附 UTM）+ 章節與截斷檢查
   brand.py           節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
-  publish_rss.py     自管 RSS：GitHub Releases 放音檔、GitHub Pages 放 feed.xml（預設 dry-run + 結構驗證）
+  publish_rss.py     自管 RSS：GitHub Releases 放音檔、GitHub Pages 放 feed.xml、週六排程（預設 dry-run + 結構驗證）
+  feed_render.py     RSS 渲染與驗證（純標準庫），--confirm 時複製到發布 repo 給 Actions 用
+  feed_repo_template/ 發布 repo 的 publish-due.yml（每週六台北 09:00）與 README 範本
 feed/state.json      已發布紀錄（guid／pubDate／發布時標題／Release tag／大小／長度），進版控
-feed/<lang>/feed.xml dry-run 產物（gitignore）；公開版本在 johnnyhwu/datasciocean-podcast-feed
+feed/<lang>/         dry-run 預覽（gitignore）；公開版本在 johnnyhwu/datasciocean-podcast-feed
 .agents/skills/podcast/
   SKILL.md           做一集的完整 SOP
   reference/         NARRATION / NORMALIZATION / COLD-READ / GEMINI-TTS（寫稿前必讀）
@@ -95,8 +97,12 @@ docs/                DISTRIBUTION.md（發布與 RSS 規範）＋選型與研究
 
 ## 發布現況與合規
 
-- **平台：同時上 Spotify 與 Apple Podcasts**（2026-12-12 拍板），改用**自管 RSS**：音檔放公開 repo `johnnyhwu/datasciocean-podcast-feed` 的 GitHub Releases（每集一個 tag，例 `ep014-zh`），`feed.xml` 與封面由 GitHub Pages 提供（`https://datasciocean.com/datasciocean-podcast-feed/zh/feed.xml`）。架構、設定值、遷移手冊與日常發布指令見 **`docs/DISTRIBUTION.md`**。
-- **遷移狀態：** ep001–ep013 原本由 Spotify for Creators 託管（舊 feed `https://anchor.fm/s/117744fec/podcast/rss`）。guid、pubDate 與 Spotify 連結已遷進 `feed/state.json`，回執也已補齊。尚未執行 `--confirm`，也還沒在平台設定轉址。
+- **平台：同時上 Spotify 與 Apple Podcasts**（2026-12-12 拍板），用**自管 RSS**：
+  - 音檔放公開 repo `johnnyhwu/datasciocean-podcast-feed` 的 GitHub Releases，每集一個 tag（例 `ep014-zh`）。
+  - feed 網址是 **`https://podcast.datasciocean.com/zh/feed.xml`**，由 GitHub Pages 提供（自訂網域，CNAME 在發布 repo 裡）。
+  - 架構、設定值、遷移手冊與日常指令見 **`docs/DISTRIBUTION.md`**。
+- **每週六排程：** 新集數自動排到下一個週六台北 09:00。`--confirm` 時就先上傳音檔，但 `feed.xml` 只放 `pubDate <= 現在` 的集數；到期時由發布 repo 的 GitHub Actions（`publish-due.yml`）自動編進 feed，不需要手動操作。
+- **遷移狀態（2026-12-12）：** ep001–ep014 已全部上傳到 Release。feed 公開 ep001–ep013（guid 與舊 Spotify feed 完全一致），ep014 排在 2026-12-19 09:00。待辦：Cloudflare DNS、Spotify for Creators 轉址、提交 Apple Podcasts Connect（見 `docs/DISTRIBUTION.md` 第五節）。
 - **不揭露 AI 語音：** 節目用 Johnny 的複製聲音，音訊與 show notes 一律不寫 AI 合成。Johnny 已知 Apple Podcasts 準則 1.11，**明確確認維持不揭露、風險自負**（2026-11-21 決定，2026-12-12 擴及 Apple 時再次確認）。
 - **對外發布要先取得同意：** 上傳音檔、更新公開 feed 都屬對外公開發布，比照根目錄 §4.3，須 Johnny 明確同意才能執行。
 - **上架後寫發布回執：** 取得公開單集連結後，依根目錄 `docs/contracts.md` **契約 1B** 寫 `episodes/<slug>/publish-receipt.json`（用 `publish_rss.py --episode <slug> --receipt-url <連結>` 產生）。部落格 front matter 由根目錄 `distribute` skill 回補，**本 repo 絕不跨 repo 修改 `johnnyhwu.github.io`**。
@@ -135,5 +141,5 @@ docs/                DISTRIBUTION.md（發布與 RSS 規範）＋選型與研究
 
 ## 尚未完成（非技術事項）
 
-- **自管 RSS 上線：** 決定最終 feed 網域（第一次提交平台前就要定）→ `.env` 設 `PODCAST_OWNER_EMAIL` → `--all --confirm` → Spotify for Creators 設轉址 → 提交 Apple Podcasts Connect（步驟見 `docs/DISTRIBUTION.md` 第五節）。
+- **自管 RSS 上線（剩平台端）：** Cloudflare 加 `CNAME podcast → johnnyhwu.github.io`（DNS only）→ 開 HTTPS enforce → Spotify for Creators 設轉址 → 提交 Apple Podcasts Connect（見 `docs/DISTRIBUTION.md` 第五節）。
 - **Pixabay 授權條款快照：** 把 `docs/MUSIC.md` 內三個 Pixabay 網址各存一份截圖或 PDF 留證，這件只有 Johnny 能做。
