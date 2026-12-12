@@ -9,7 +9,7 @@ description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，
 
 **預設只出中文版。** 沒指定語言就只做中文，`meta.json` 只留 `zh` 區塊；英文版要使用者明講才做。出兩版時，**每個語言都要走完 validate、冷讀與 verify**（下面標「兩版都要」代表「有出的語言都要」）。
 
-一集一個 slug，格式 `ep<三位數>-<短名>`（例如 `ep011-is-bash-all-you-need`），短名通常對齊部落格文章目錄名：
+一集一個 slug，格式 **`ep<三位數>-<短名>`**（例如 `ep011-is-bash-all-you-need`），短名用小寫英數與連字號、通常對齊部落格文章目錄名；**三位數必須等於 `meta.json` 的 `number`**（`validate.py` 硬檢查）。新集數的編號是現有最大編號 +1：
 
 ```
 episodes/<slug>/zh.json   episodes/<slug>/en.json   episodes/<slug>/meta.json
@@ -153,7 +153,7 @@ uv run python pipeline/validate.py episodes/<slug>/zh.json
 uv run python pipeline/validate.py episodes/<slug>/en.json   # 若有英文版
 ```
 
-語言自動判斷；第一行會印出依交付速度換算的長度與**預估合成成本**。
+語言自動判斷；第一行會印出依交付速度換算的長度與**預估合成成本**。同時檢查集數目錄是否符合 `ep<三位數>-<短名>`、編號是否與 `meta.json` 的 `number` 一致（`meta.json` 還沒寫時只提醒）。
 - 所有 `✗` 必修，但**用有張力的內容修**（補反問、轉折或生活畫面），絕不用空洞的「小結一下」湊數。
 - 檢查中文稿兩條 `⚠`：「英文術語首次出現」（確認已嵌入式白話、通俗或刪掉）與「單段數字超過 3 個」（只留必記數字）。
 - 「正文短於提示」的 `⚠` 通常可放行（`tts.py` 會自動降級）。
@@ -218,6 +218,10 @@ uv run python pipeline/verify.py out/<slug>/zh
 | **簡繁／數字／標點差異** | 誤報代表規則有漏 → **修 `verify.py`**，再用 `uv run python pipeline/rescore.py <out_dir> --write` 重算（不重跑 STT；有雙語版時順手 rescore 另一版） |
 
 **給使用者試聽規範：** 不要直接 `afplay`，存檔放 `out/<slug>/listen/`（如 `01_term_b12-b16.wav`），給完整路徑並寫明依序在聽什麼，收尾時一併清理。
+需要手機試聽的短檔或壓縮檔時，用內建 `afconvert` 轉 32 kbps（純語音就夠）；比較音樂或混音品質時要用 96 kbps 以上：
+```bash
+afconvert -f m4af -d aac -b 32000 <in>.wav <out>.m4a
+```
 
 ---
 
@@ -303,23 +307,4 @@ uv run python pipeline/shownotes.py out/<slug>/en   # 若有英文版
 
 ### 上架後產出發布回執（`publish-receipt.json`）
 
-單集正式上架 Spotify / Apple Podcasts 並取得公開單集連結後，於 `episodes/<slug>/publish-receipt.json` 寫入標準回執（完整契約見根目錄 `docs/contracts.md` 契約 1B；**絕不跨 repo 修改 `johnnyhwu.github.io`**，由根目錄 `distribute` skill 統一回補）：
-```json
-{
-  "schema_version": 1,
-  "type": "podcast_episode",
-  "episode_slug": "<slug>",
-  "category": "<paper-intro|ai-concept|...>",
-  "article": "<blog-slug>",
-  "lang": "zh-tw",
-  "title": "<單集標題>",
-  "url": "<Spotify/Apple 公開單集連結>",
-  "duration": "<NN min>",
-  "published_at": "<ISO8601>"
-}
-```
-
-如需手機試聽短檔或壓縮檔，用內建 `afconvert` 轉 32 kbps（純語音）；比較音樂或混音品質時用 96 kbps 以上：
-```bash
-afconvert -f m4af -d aac -b 32000 <in>.wav <out>.m4a
-```
+單集正式上架並取得公開單集連結後，寫 `episodes/<slug>/publish-receipt.json`。**欄位以根目錄 `docs/contracts.md` 契約 1B 為唯一來源**，不要照記憶寫：`lang` 填 `zh-tw`／`en`，`duration` 寫成 `"NN min"`。**絕不跨 repo 修改 `johnnyhwu.github.io`**，部落格 front matter 由根目錄 `distribute` skill 回補。
