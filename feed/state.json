@@ -179,6 +179,15 @@
         "length": 19726361,
         "duration_s": 1255.52,
         "uploaded": true
+      },
+      "ep015-always-on-agents": {
+        "guid": "ecf17dfc-2a60-552b-8214-180b33e8fd15",
+        "pub_date": "Sat, 26 Dec 2026 09:00:00 +0800",
+        "title": "【常駐 AI 代理】你只按一次同意，AI 卻退了兩次款：交代完就不用管的 AI，藏著哪些坑？",
+        "release_tag": "ep015-zh",
+        "length": 24627086,
+        "duration_s": 1566.95,
+        "uploaded": true
       }
     },
     "migrated_from": {
