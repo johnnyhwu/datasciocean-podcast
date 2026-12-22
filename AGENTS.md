@@ -21,7 +21,7 @@
 - **環境：** 一律 `uv run`，套件記在 `pyproject.toml`，Python 版本由 `.python-version` 指定。**嚴禁 `pip install`。**
 - **原文只讀 `blog/` submodule：** 開工先跑 `git submodule update --init --remote blog`（唯讀）。**不讀外部本機副本**，因為原文連結指向已發布的版本。
 - **零外部音訊依賴：** 響度正規化（BS.1770-4）、WSOLA 變速、混音全用 `numpy + scipy` 自研，格式轉換用 macOS 內建 `afconvert`。**嚴禁 `ffmpeg`、`sox`、`rubberband`、`pydub`。**
-- **TTS 授權與成本：** Gemini TTS 已獲長期授權（2026-12-02），冷讀與 `validate.py` 通過後直接合成，不必停等報價。費率估 **US$0.015/分鐘**（`validate.py` 的 `COST_PER_MIN`），**2027-01-01 起可能調整（據稱加倍），屆時以帳單為準並同步更新**。交付總結與 PR 要回報實際估算費用與**本機最終 `.m4a`／`.wav` 完整絕對路徑**。其他未授權的付費 API 仍須先報價。
+- **TTS 授權與成本：** Gemini TTS 已獲長期授權（2026-12-02），冷讀與 `validate.py` 通過後直接合成，不必停等報價。費率估 **US$0.015/分鐘**（`validate.py` 的 `COST_PER_MIN`），**2027-01-01 起可能調整（據稱加倍），屆時以帳單為準並同步更新**。交付總結與 PR 要回報實際估算費用與**本機最終 `.m4a`／`.wav` 完整絕對路徑**。其他未授權的付費 API 仍須先報價。撞到 Google 專案**每月支出上限**（429 `spending cap`）時 `tts.py` 會停下，調高上限要 Johnny 本人到 AI Studio 操作。
 - **金鑰：** 唯一的金鑰是 `GEMINI_API_KEY`，放在 `.env`（已 gitignore）。檢查存在時只用 `grep -q '^GEMINI_API_KEY=.' .env`，**絕不印出或改動 `.env`**。發布用的 `PODCAST_OWNER_EMAIL` 不是機密，也放 `.env`。發布走本機已登入的 `gh` CLI，不另外加金鑰。
 - **Skill 路徑：** `.agents/skills/podcast/` 是唯一來源，**保留 `.claude/skills -> ../.agents/skills` symlink**。
 - **權重：** Whisper 權重放 `~/.cache/huggingface` 共用；測試落選的權重定案後要刪除。

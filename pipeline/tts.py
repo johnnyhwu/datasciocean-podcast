@@ -29,7 +29,7 @@ _last_req = 0.0
 
 class RateLimited(Exception):
     def __init__(self, secs, daily):
-        super().__init__(f"429 {'每日' if daily else '每分鐘'}限額,{secs}s 後可重試")
+        super().__init__(f"429 {'每日／每月支出' if daily else '每分鐘'}限額,{secs}s 後可重試")
         self.secs, self.daily = secs, daily
 
 
@@ -61,7 +61,9 @@ def post_gemini(text, style, voice, model, key):
         m = re.search(r"retry in (?:(\d+)h)?(?:(\d+)m)?(\d+)s", r.text)
         secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
                 + int(m.group(3))) if m else 60
-        raise RateLimited(secs, "per day" in r.text)
+        # 每月支出上限(spending cap)也回 429 且不帶 retry 秒數:ep016 實測
+        # 被當成每分鐘限額,每 60 秒空轉重試 4.5 小時。等不回來,視同每日額度用完、整批停下。
+        raise RateLimited(secs, "per day" in r.text or "spending cap" in r.text)
     if r.status_code != 200:
         print(f"    HTTP {r.status_code}: {r.text[:200]}", flush=True)
         return False, b""
