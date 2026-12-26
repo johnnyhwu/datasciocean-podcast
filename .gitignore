@@ -1,6 +1,7 @@
-.venv/
+# 不加結尾斜線,軟連結才擋得到
+.venv
 .env
-out/
+out
 __pycache__/
 archive/
 .DS_Store

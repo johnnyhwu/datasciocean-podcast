@@ -1,8 +1,7 @@
 # 商用 TTS 服務窮盡式市場調查:DataSci Ocean 中文科技 Podcast 語音方案選型
 
-> **現況(2026-09-16 由 Claude 補):已定案,本文是決定之前的市場調查。**
-> 最後選的是 `google/gemini-3.1-flash-tts-preview`(走 OpenRouter),
-> 音色 `Zubenelgenubi`。決策過程見 `RESEARCH-HISTORY.md`。
+> **歷史紀錄,不是規範:已定案,本文是決定之前的市場調查。**
+> 現行選擇見 `AGENTS.md`「定案的技術選擇」,決策過程見 `RESEARCH-HISTORY.md`。
 > 本文留著的價值是授權與價格的比對紀錄 —— 日後要換供應商時不用重查一遍。
 
 
