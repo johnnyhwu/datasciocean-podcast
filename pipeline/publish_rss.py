@@ -19,7 +19,7 @@
 Release 並推送發布 repo —— 這是對外公開發布,必須先取得 Johnny 的明確同意。
 
 用法:
-    # 一次性:從 Spotify for Creators 舊 feed 遷移 guid / pubDate,並寫回執
+    # 一次性遷移工具,2026-12-12 已完成,不要再執行
     uv run python pipeline/publish_rss.py --migrate-from-rss https://anchor.fm/s/117744fec/podcast/rss
 
     # dry-run 預覽(新集數自動排下個週六)

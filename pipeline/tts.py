@@ -8,7 +8,10 @@ Google 專案上,只能直連,金鑰是 `.env` 的 `GEMINI_API_KEY`。
 
 用法:
     uv run python pipeline/tts.py episodes/<slug>/zh.json out/<slug>/zh \
-        [--resume] [--only b00_hook,b01_identity]
+        [--resume]
+
+重骰單段:刪掉那段的 wav 再加 --resume。`--only` 會把 report.json 覆寫成只剩
+指定的段落,只適合輸出到另一個目錄做試聽實驗,不要用在正式的 out/。
 """
 import os, sys, re, json, time, argparse
 from pathlib import Path

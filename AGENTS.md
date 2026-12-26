@@ -1,145 +1,138 @@
-# DataSci Ocean Podcast
+# DataSci Ocean Podcast（`AGENTS.md`）
 
 把 Johnny 的中文技術部落格文章，做成 **20–40 分鐘單人旁白 Podcast**（原文短就做短，絕不灌水）。
-**預設只出中文版；英文版要 Johnny 明講才做。** 出兩版時，中英是兩個獨立節目（見下方「中英兩版」）。
+**預設只出中文版；英文版要 Johnny 明講才做。**
 
-**要做一集時，直接呼叫 `podcast` skill**（`.agents/skills/podcast/SKILL.md`）。北極星目標、完整 10 步驟、寫稿心法、冷讀與驗證判準都在 skill 與 `reference/` 裡。這份文件只鎖定**專案架構、命名規則與不可違反的紅線**。
-
-> 跨 repo 共通規範（worktree 並發、憑證、對外發布同意、交接契約）以根目錄 `AGENTS.md`、`docs/concurrency-and-herdr.md`、`docs/contracts.md` 為準，本檔只寫 podcast 特有的差異。
+這份只放**權責、紅線與去處**，做法都在 skill 與 docs。**同一條規則只寫一處**：看到「見某檔」就去讀那一份，不要在這裡補抄。跨 repo 規範（worktree 並發、憑證、交接契約）以根目錄 `AGENTS.md`、`docs/concurrency-and-herdr.md`、`docs/contracts.md` 為準；其中「清理 worktree」一條，在本 repo 由 Root 執行，不是 Repo Agent。文中寫「根目錄」都指 `/Users/johnnyhwu/Desktop/datasciocean/`，其他路徑都相對於本 repo。
 
 ---
 
-## 一句話流程
+## 誰負責什麼
 
-更新 `blog/` submodule 並深讀文章 → 寫 `zh.json` 逐字稿 → `validate.py` → 合成前雙維度冷讀 → Gemini TTS 逐段合成 → Whisper 回轉驗證 → 混音與 `-19 LUFS` 正規化，輸出 `.m4a` → `SHOWNOTES.md` → 清理並交付總結。
-有出的語言各走一次，**每個語言都要驗證**。
+| 角色 | 負責 | 不做 |
+|---|---|---|
+| **Repo Agent**（你） | 在自己的 worktree 寫稿、冷讀、合成、驗證、混音、推分支、開 PR；發布 dry-run；Johnny 同意後才執行 `--confirm`；寫發布回執 | **停在 PR：不自行 merge、不刪 worktree 或分支**；不改其他 repo、`blog/` submodule 內容與根目錄文件 |
+| **Root Main Agent** | 派工、開與收 worktree、PR 把關與合併；用 `distribute` 把回執回補到部落格 front matter | 不代寫本 repo 的內容與程式 |
+| **人（Johnny）** | 試聽（**他的耳朵是最終判準**）、同意公開發布、儲值與調高額度、各平台後台操作 | — |
 
----
-
-## 技術紅線（嚴禁違反）
-
-- **環境：** 一律 `uv run`，套件記在 `pyproject.toml`，Python 版本由 `.python-version` 指定。**嚴禁 `pip install`。**
-- **原文只讀 `blog/` submodule：** 開工先跑 `git submodule update --init --remote blog`（唯讀）。**不讀外部本機副本**，因為原文連結指向已發布的版本。
-- **零外部音訊依賴：** 響度正規化（BS.1770-4）、WSOLA 變速、混音全用 `numpy + scipy` 自研，格式轉換用 macOS 內建 `afconvert`。**嚴禁 `ffmpeg`、`sox`、`rubberband`、`pydub`。**
-- **TTS 授權與成本：** Gemini TTS 已獲長期授權（2026-12-02），冷讀與 `validate.py` 通過後直接合成，不必停等報價。費率估 **US$0.015/分鐘**（`validate.py` 的 `COST_PER_MIN`），**2027-01-01 起可能調整（據稱加倍），屆時以帳單為準並同步更新**。交付總結與 PR 要回報實際估算費用與**本機最終 `.m4a`／`.wav` 完整絕對路徑**。其他未授權的付費 API 仍須先報價。撞到 Google 專案**每月支出上限**（429 `spending cap`）或**預付額度用完**（402 `prepayment credits are depleted`）時 `tts.py` 會停下，調高上限或儲值要 Johnny 本人到 AI Studio 操作，之後加 `--resume` 續跑。
-- **金鑰：** 唯一的金鑰是 `GEMINI_API_KEY`，放在 `.env`（已 gitignore）。檢查存在時只用 `grep -q '^GEMINI_API_KEY=.' .env`，**絕不印出或改動 `.env`**。發布用的 `PODCAST_OWNER_EMAIL` 不是機密，也放 `.env`。發布走本機已登入的 `gh` CLI，不另外加金鑰。
-- **Skill 路徑：** `.agents/skills/podcast/` 是唯一來源，**保留 `.claude/skills -> ../.agents/skills` symlink**。
-- **權重：** Whisper 權重放 `~/.cache/huggingface` 共用；測試落選的權重定案後要刪除。
-- **發布紅線：** `publish_rss.py` 預設 dry-run。**加 `--confirm`（上傳 Release、推送公開 feed）屬對外公開發布，每次都要 Johnny 明確同意。** `feed/state.json` 裡已發布的 `guid` **永不修改**，改了平台會產生重複集數。
+- **commit、push、開 PR 要有授權**：Johnny 明講，或 Root 派工簡報寫明「開 PR」。都沒有就停在驗證完的工作區並回報。一律走分支與 PR，不直接推 `main`。
+- **公開發布的同意只來自 Johnny，而且每次都要**：派工簡報要寫明「Johnny 已同意發布 `<slug>`」才算數，寫「開 PR」不等於同意發布。
+- 發現原文、契約或其他 repo 有錯：不動手修，寫進回報。
 
 ---
 
-## 集數命名規則（`validate.py` 硬檢查）
+## 要做什麼就讀什麼
 
-- 一集一個 slug：**`ep<三位數>-<短名>`**，短名用小寫英數與連字號，通常對齊部落格文章目錄名（例：`ep014-coding-agents-spend-your-money`）。
-- 三位數**必須等於 `meta.json` 的 `number`**。
-- slug 同時是 `out/<slug>/` 路徑、根目錄契約 6 的 UTM `utm_campaign`，以及根目錄契約 1B `publish-receipt.json` 的 `episode_slug`。**發布後不改名。**
-- 路徑形狀不可更動：`assemble.py` 與 `shownotes.py` 會從 `out/<slug>/<lang>` 反推 slug 與語言。
+| 要做的事 | 讀 |
+|---|---|
+| 做一集（中文或英文） | `podcast` skill：`.agents/skills/podcast/SKILL.md`，寫稿前必讀的 reference 由它指引 |
+| 發布、排程、寫回執、RSS 欄位、平台現況 | `docs/DISTRIBUTION.md` |
+| 重切片頭、轉場、片尾，查音樂授權 | `docs/MUSIC.md` |
+| 改節目封面 | `docs/COVER-ART.md` |
+| 了解當初為什麼這樣選（**歷史紀錄，不是規範**） | `docs/RESEARCH-HISTORY.md`、`docs/TTS-VENDOR-SURVEY.md`、`docs/TTS-TEST-SUITE.md`、`docs/MUSIC-MODEL-SURVEY.md` |
+
+---
+
+## 紅線（嚴禁違反）
+
+**安全與授權**
+- **金鑰：** 唯一的金鑰是 `.env` 的 `GEMINI_API_KEY`。只用 `grep -q '^GEMINI_API_KEY=.' .env` 檢查存在，**絕不印出、`cat` 或改動 `.env`**，也不 commit。發布用本機已登入的 `gh`，不另加金鑰。
+- **公開發布：** `publish_rss.py` 預設 dry-run；**加 `--confirm` 就是對外公開**（上傳 Release、推送公開 feed），沒有 Johnny 對該集的明確同意絕不執行。
+- **付費 API：** 只有 Gemini TTS 已獲長期授權（2026-12-02），冷讀與 `validate.py` 通過後直接合成，不必停等報價。其他付費 API 先報價。額度用完時停下來找 Johnny（`.agents/skills/podcast/reference/GEMINI-TTS.md` 第一節）。
+- **`feed/state.json` 裡的 `guid` 永不修改**，`slug` 發布後不改名；改了平台會出現重複集數。
+
+**品質**
+- **每個有出的語言都要通過** `validate.py`、合成前冷讀、`verify.py`（Whisper 回轉驗證），任何一關都不跳過。
+- **響度：-19 LUFS 單聲道、true peak ≤ -1 dBTP**（`pipeline/master.py`；`-16` 是立體聲標準，不適用）。
+- **不揭露 AI 語音：** 音訊與 show notes 一律不提 AI 合成。這是 Johnny 知情後的決定（`docs/DISTRIBUTION.md` 第一節），不要自行加註，也不要重新提問。
+
+**環境**
+- **一律 `uv run`，嚴禁 `pip install`。** 套件記在 `pyproject.toml`。
+- **零外部音訊依賴：** 響度、變速、混音全用 `numpy + scipy` 自研，轉檔用 macOS 內建 `afconvert`。**嚴禁 `ffmpeg`、`sox`、`rubberband`、`pydub`、`mlx-whisper`**（後者會拉進 torch 與 ffmpeg）。
+- **原文只讀 `blog/` submodule，** 不讀外部本機副本，因為原文連結指向已發布的版本。
+- 模型權重放 `~/.cache/huggingface` 共用；測試落選的權重定案後刪除。
+
+---
+
+## 集數命名規則
+
+- 一集一個 slug：**`ep<三位數>-<短名>`**，短名用小寫英數與連字號，通常對齊部落格文章目錄名（例：`ep014-coding-agents-spend-your-money`）。三位數**必須等於 `meta.json` 的 `number`**（`validate.py` 硬檢查）。
+- **新編號 = 現有最大編號 + 1。** 查 `origin/main` 的 `episodes/`，也要查其他進行中的 worktree 分支，避免兩個 session 撞號。
+- slug 也是 `out/<slug>/` 路徑、UTM 的 `utm_campaign` 與回執的 `episode_slug`。
+- **路徑形狀不可更動：** `assemble.py` 與 `shownotes.py` 會從 `out/<slug>/<lang>` 反推 slug 與語言，去讀 `episodes/<slug>/<lang>.json`。
 
 ---
 
 ## 定案的技術選擇（不要重新評估）
 
-| 項目 | 定案 | 備註 |
-|---|---|---|
-| TTS | `gemini-3.8-flash-tts`，直連 Gemini interactions API | 八個引擎實測最高分；複製聲音只能直連 |
-| 音色 | Johnny 的複製聲音 `voice_671rii51x0an` | 2026-11-21 定案 |
-| Show notes 文案 | Agent 依 skill 規則寫，並做冷讀 | 比交給 Gemini 寫更貼合逐字稿 |
-| STT 驗證 | `openai/whisper-large-v3-turbo`（`mlx_audio`） | 輸出繁體、不拉進 torch |
-| 音樂 | Jonas Blakewood / Presentation（Pixabay） | 見 `docs/MUSIC.md` |
-| 響度 | `-19 LUFS` 單聲道、true peak ≤ `-1 dBTP` | `-16` 是立體聲標準 |
-| 交付速度 | 預設 `1.0x`（`brand.SHIP_RATE`，單集用 `meta.json` 的 `ship_rate` 覆寫） | 只對人聲做 WSOLA，音樂維持原速 |
+型號、音色、費率等會變的值**只寫在程式裡**，文件不抄。
 
-**絕對不要：** 用 `mlx-whisper`（會拉進 torch 與 ffmpeg）、用 Breeze-TTS-2（非商業授權）、重評 voice cloning 引擎、重建 ACE-Step 音樂生成環境（已經人耳否決）。選型過程見 `docs/RESEARCH-HISTORY.md`。
+| 項目 | 定案 | 值在哪裡 |
+|---|---|---|
+| TTS | Gemini TTS，直連 interactions API（複製聲音只能直連） | `pipeline/tts.py` 的 `DEFAULT_MODEL` |
+| 音色 | Johnny 的複製聲音，中英共用 | `pipeline/tts.py` 的 `DEFAULT_VOICE` |
+| 合成費率 | 依輸出音訊長度計價 | `pipeline/validate.py` 的 `COST_PER_MIN` |
+| STT 驗證 | Whisper，用 `mlx_audio` 跑（輸出繁體、不拉進 torch） | `pipeline/verify.py` 的 `STT_MODEL` |
+| 交付速度 | 預設不加速；只對人聲變速，音樂維持原速 | `pipeline/brand.py` 的 `SHIP_RATE`，單集用 `meta.json` 的 `ship_rate` 覆寫 |
+| 音樂 | Jonas Blakewood / Presentation（Pixabay），只當標點、不鋪底 | `docs/MUSIC.md` |
+| Show notes 文案 | Agent 依 skill 規則寫，並做冷讀 | `.agents/skills/podcast/reference/SHOWNOTES.md` |
+
+**絕對不要：** 重新評估 voice cloning 引擎、使用 Breeze-TTS-2（非商業授權）、重建 ACE-Step 音樂生成環境（人耳否決過五輪）。
 
 ---
 
 ## 目錄地圖
 
 ```
-pipeline/            整條音訊與驗證管線（每支檔頭註解即文件）
-  validate.py        逐字稿結構、節奏與集數命名檢查（合成前擋錯）
-  tts.py             直連 Gemini TTS 逐段合成（含重試與提示降級）
-  verify.py          Whisper 回轉驗證（節目名、專有名詞、漏唸、提示洩漏）
-  rescore.py         改正規化規則後重算分數，不必重跑 STT
-  stitch.py          純人聲拼接 + 依 role 加停頓
-  assemble.py        混音 + 正規化 + afconvert 轉 .m4a
-  master.py          純 numpy BS.1770-4 響度量測與正規化
-  speedup.py         純 numpy WSOLA 變速
-  shownotes.py       產出 SHOWNOTES.md（原文連結自動附 UTM）+ 章節與截斷檢查
-  brand.py           節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
-  publish_rss.py     自管 RSS：GitHub Releases 放音檔、GitHub Pages 放 feed.xml、週六排程（預設 dry-run + 結構驗證）
-  feed_render.py     RSS 渲染與驗證（純標準庫），--confirm 時複製到發布 repo 給 Actions 用
-  feed_repo_template/ 發布 repo 的 publish-due.yml（每週六台北 09:00）與 README 範本
-feed/state.json      已發布紀錄（guid／pubDate／發布時標題／Release tag／大小／長度），進版控
-feed/<lang>/         dry-run 預覽（gitignore）；公開版本在 johnnyhwu/datasciocean-podcast-feed
-.agents/skills/podcast/
-  SKILL.md           做一集的完整 SOP
-  reference/         NARRATION / NORMALIZATION / COLD-READ / GEMINI-TTS（寫稿前必讀）
-.claude/skills       symlink -> ../.agents/skills（必保留）
-blog/                部落格原文 submodule（唯讀）
-episodes/<slug>/     meta.json、zh.json、（選用）en.json、（上架後）publish-receipt.json
-out/<slug>/<lang>/   產出（gitignore）：b*.wav、report.json、MIX.json、SHOWNOTES.md、最終 .m4a/.wav
-music/               片頭、轉場、片尾成品；source/ 為授權原曲與 cut.py
-thumbnail/           節目封面（中英共用），cover-3000.jpg 為上傳用
-docs/                DISTRIBUTION.md（發布與 RSS 規範）＋選型與研究紀錄（製作流程不需讀）
+.agents/skills/podcast/   做一集的 SOP（SKILL.md）與 reference/：NARRATION、NORMALIZATION、COLD-READ、GEMINI-TTS、SHOWNOTES
+.claude/skills            symlink -> ../.agents/skills（必保留；.agents 是唯一來源）
+blog/                     部落格原文 submodule（唯讀）
+episodes/<slug>/          meta.json、zh.json、（選用）en.json、（公開後）publish-receipt.json
+out/<slug>/<lang>/        產出（gitignore）：b*.wav、report.json、MIX.json、SHOWNOTES.md、最終 .m4a/.wav
+pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
+  validate.py             逐字稿結構、節奏與集數命名檢查，並估長度與成本
+  tts.py                  Gemini TTS 逐段合成（重試、提示降級、額度用完就停）
+  verify.py               Whisper 回轉驗證（節目名、專有名詞、漏唸、提示洩漏）
+  rescore.py              改正規化規則後重算分數，不必重跑 STT
+  stitch.py               純人聲拼接，依 role 加停頓
+  assemble.py             混音 + 正規化 + 轉 .m4a
+  master.py               BS.1770-4 響度量測與正規化
+  speedup.py              WSOLA 變速（給 assemble.py 用）
+  shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）與章節檢查
+  brand.py                節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
+  publish_rss.py          自管 RSS 發布與回執（預設 dry-run）
+  feed_render.py          RSS 渲染與驗證；feed_repo_template/ 是發布 repo 的範本
+feed/state.json           發布紀錄（進版控）；feed/<lang>/ 是 dry-run 預覽（gitignore）
+music/                    片頭、轉場、片尾成品；source/ 為授權原曲，cut.py 重切
+thumbnail/                節目封面（中英共用），cover-3000.jpg 為上傳用
+docs/                     見上方「要做什麼就讀什麼」
 ```
-
----
-
-## 中英兩版與開場結構
-
-- **共用骨架，不共用逐字稿：** `id` / `role` / `beat` / `chapter` 位置一對一對齊，`text` 與 `style` 依文化重寫，絕不逐句直譯（`reference/NARRATION.md` 第八節）。
-- **兩版是兩個獨立節目、兩個獨立 feed：** RSS `<language>` 是節目層級的單一欄位（見 `docs/DISTRIBUTION.md`）。
-- **開場四段固定 role（`validate.py` 硬檢查）：** `hook` → `identity` → `promise` → `signpost`（`b00_hook`–`b03_roadmap`）。`b01_identity` 的 `style` 必須接 `brand.NAME_HINT`。
-
----
-
-## 發布現況與合規
-
-- **平台：同時上 Spotify 與 Apple Podcasts**（2026-12-12 拍板），用**自管 RSS**：
-  - 音檔放公開 repo `johnnyhwu/datasciocean-podcast-feed` 的 GitHub Releases，每集一個 tag（例 `ep014-zh`）。
-  - feed 網址是 **`https://podcast.datasciocean.com/zh/feed.xml`**，由 GitHub Pages 提供（自訂網域，CNAME 在發布 repo 裡）。
-  - 架構、設定值、遷移手冊與日常指令見 **`docs/DISTRIBUTION.md`**。
-- **每週六排程：** 新集數自動排到下一個週六台北 09:00。`--confirm` 時就先上傳音檔，但 `feed.xml` 只放 `pubDate <= 現在` 的集數；到期時由發布 repo 的 GitHub Actions（`publish-due.yml`）自動編進 feed，不需要手動操作。
-- **遷移狀態（2026-12-12）：** ep001–ep014 已全部上傳到 Release。feed 公開 ep001–ep013（guid 與舊 Spotify feed 完全一致），ep014 排在 2026-12-19 09:00。待辦：Cloudflare DNS、Spotify for Creators 轉址、提交 Apple Podcasts Connect（見 `docs/DISTRIBUTION.md` 第五節）。
-- **不揭露 AI 語音：** 節目用 Johnny 的複製聲音，音訊與 show notes 一律不寫 AI 合成。Johnny 已知 Apple Podcasts 準則 1.11，**明確確認維持不揭露、風險自負**（2026-11-21 決定，2026-12-12 擴及 Apple 時再次確認）。
-- **對外發布要先取得同意：** 上傳音檔、更新公開 feed 都屬對外公開發布，比照根目錄 §4.3，須 Johnny 明確同意才能執行。
-- **上架後寫發布回執：** 取得公開單集連結後，依根目錄 `docs/contracts.md` **契約 1B** 寫 `episodes/<slug>/publish-receipt.json`（用 `publish_rss.py --episode <slug> --receipt-url <連結>` 產生）。部落格 front matter 由根目錄 `distribute` skill 回補，**本 repo 絕不跨 repo 修改 `johnnyhwu.github.io`**。
 
 ---
 
 ## 設計原則
 
-1. **Single source of truth：** `<lang>.json` 的 `text` 就是最終逐字稿，下游不改寫；要改就改 JSON，重合成該段。
-2. **Fail fast：** 合成一集要 15–40 分鐘，能靠讀稿發現的問題都在 `validate.py` 加冷讀這一關攔下。
+1. **Single source of truth：** `<lang>.json` 的 `text` 就是最終逐字稿，下游不改寫；要改就改 JSON，再重合成該段。
+2. **Fail fast：** 合成一集要 15–40 分鐘，能靠讀稿發現的問題都在 `validate.py` 加冷讀這一關攔下；合成完立刻逐段驗證，不等整集混完。
 3. **結構約束與敘事並重：** Schema 逼出節奏變化，但絕不用空洞的「第一站／收一下」湊格式。
-4. **檢查點越早越好：** 合成完立刻做單段驗證，不等整集混完。
-5. **平均分數會藏住關鍵的錯：** 節目名、核心術語、尾巴多出的數字要逐項看；新增檢查前先量誤報率。
+4. **平均分數會藏住關鍵的錯：** 節目名、核心術語、尾巴多出的數字要逐項看；新增檢查前先量誤報率。
+5. **中英是兩個獨立節目：** 共用骨架、不共用逐字稿（`.agents/skills/podcast/reference/NARRATION.md` 第八節），也不共用 feed（`docs/DISTRIBUTION.md` 第二節）。
 
 ---
 
-## 跟使用者互動
+## 開工與收工（podcast 特有差異）
 
-- 一律用**繁體中文**。**Johnny 的耳朵是最終判準**：STT 分數只是篩選器。
-- **預設一路做完**，全部完成後一次交付總結；Johnny 明講「逐步確認」才逐步回報。
-- **原文有矛盾**：節目裡略過不講，在交付總結裡列出，不悄悄刪掉，也不改部落格。
-- **收尾乾淨**：刪掉實驗與暫存檔，明確告知最終交付檔路徑。
+通用流程照根目錄 `docs/concurrency-and-herdr.md`。本 repo 另外注意：
 
----
+1. **開工**（派工時 Root 可能已備好 worktree，先檢查；Johnny 直接指派而沒有 worktree 時，照根目錄 `AGENTS.md` §3 自己開）：在 worktree 裡 `git submodule update --init --remote blog`；軟連結主 clone 的 `.env`，TTS 才讀得到金鑰：`ln -s /Users/johnnyhwu/Desktop/datasciocean/repos/datasciocean-podcast/.env .env`。
+2. **開 PR 前：** `git fetch origin && git merge origin/main`。改了 skill、腳本或跨 repo 介面，**同一個 PR 同步更新本檔**。
+3. **檢查：** 本 repo 沒有自動測試套件。改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 會花錢，不要拿來測。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
+4. **收工：** 成品照 SKILL 步驟 10 移到主 clone 的 `out/<slug>/`，`rm -f .env` 移除軟連結，回報 PR 網址後停下。合併與移除 worktree 由 Root 做。
 
-## Worktree 開工（podcast 特有差異）
-
-通用流程照根目錄 `docs/concurrency-and-herdr.md`。本 repo 額外三件事：
-1. 開工後初始化 `blog/` submodule：`git submodule update --init --remote blog`（唯讀）。
-2. 軟連結主 clone 的 `.env`，TTS 才讀得到金鑰。
-3. 移除 worktree 前，把未版控的 `out/<slug>` 移回主 clone，再 `rm -f .env`。
-
-修改 skill、腳本或跨 repo 交接契約的 PR，**同一個 PR 要同步更新本檔**。
+一律用**繁體中文**與 Johnny 溝通。**預設一路做完，最後一次交付總結**；他明講「逐步確認」才逐步回報。
 
 ---
 
-## 尚未完成（非技術事項）
+## 只有 Johnny 能做的待辦
 
-- **自管 RSS 上線（剩平台端）：** Cloudflare 加 `CNAME podcast → johnnyhwu.github.io`（DNS only）→ 開 HTTPS enforce → Spotify for Creators 設轉址 → 提交 Apple Podcasts Connect（見 `docs/DISTRIBUTION.md` 第五節）。
-- **Pixabay 授權條款快照：** 把 `docs/MUSIC.md` 內三個 Pixabay 網址各存一份截圖或 PDF 留證，這件只有 Johnny 能做。
+- **Pixabay 授權條款快照：** 把 `docs/MUSIC.md`「授權存證」的三個網址各存一份截圖或 PDF。

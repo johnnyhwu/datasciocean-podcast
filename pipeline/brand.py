@@ -103,9 +103,8 @@ for _lang, _text in DESCRIPTION.items():
             f"節目簡介({_lang})有 {len(_text)} 字元,超過 {DESCRIPTION_MAX} 上限。"
             f"平台會截斷。請先縮短。")
 
-# 不揭露 AI 語音(2026-11-21 Johnny 的決定):節目改用他自己的複製聲音,
-# 音訊與 show notes 都不提 AI 合成。他知道 Apple Podcasts 1.11 的要求,
-# 目前只上 Spotify,風險由他承擔。日後要上 Apple 前請先跟他重新確認。
+# 不揭露 AI 語音:音訊與 show notes 都不提 AI 合成(含 Apple Podcasts)。
+# 這是 Johnny 知情後的決定,依據見 docs/DISTRIBUTION.md 第一節。
 
 FOOTER = {
     "zh": "這集提到的架構圖和實驗數據，用聽的實在沒辦法。完整的筆記我寫在部落格上：",

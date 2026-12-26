@@ -1,4 +1,4 @@
-"""beats.json 的結構檢查 —— 在合成之前擋下問題,對應 AGENTS.md 設計原則「fail fast」。
+"""逐字稿 <lang>.json 的結構檢查 —— 在合成之前擋下問題,對應 AGENTS.md 設計原則「fail fast」。
 
 合成一集要 30 分鐘,所以所有能靠讀稿子發現的問題都必須在這一步攔下來。
 
@@ -24,7 +24,7 @@ BODY = {"context", "mechanism", "evidence", "analogy"}
 # 跟輸入字元數無關。直連 Gemini 的音訊輸出 US$9/百萬 token,每秒約 25 token
 # → 約 US$0.0135/分鐘,取整估 0.015(未對帳)。
 # **2027-01-01 起費率可能調整(據稱加倍)**:屆時以 Google AI Studio 帳單為準,
-# 確認後同步改這裡與 AGENTS.md 的費率。
+# 確認後只改這裡,文件都指向這個常數。
 COST_PER_MIN = 0.015
 
 # Gemini 實測:提示相對正文太長會穩定回 502 空音訊。
@@ -41,7 +41,7 @@ LANG = {
 
 # 聽眾不用解釋就懂的通俗詞(不分大小寫,前綴比對,所以 gpt 涵蓋 GPT-4o)。
 # 判準是「一般會用 ChatGPT 的人聽過」,不是「工程師都知道」。拿不準的詞不要
-# 放進來,留在清單裡讓寫稿的人判斷;真的拿不準就在合成前問 Johnny。
+# 放進來,留在清單裡讓寫稿的人判斷;真的拿不準就在交付總結問 Johnny。
 # **Johnny 說某個詞可以不用解釋,就直接加進這裡**,不要之後再問同一個詞。
 COMMON_TERMS = ("ai", "gpt", "chatgpt", "llm", "gpu", "openai", "google",
                 "anthropic", "gemini", "claude", "deepseek", "llama", "qwen",
