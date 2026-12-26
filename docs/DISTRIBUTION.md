@@ -20,11 +20,13 @@
 RSS 的 `<language>` 是**節目層級的單一欄位**，只能填一個值。實務上已有創作者因節目混用多種語言，被 Apple 以「Incorrect Language」退件。所以雙語一定是兩個獨立節目：
 
 ```
-DataSci Ocean            (zh-TW)  <- 中文節目，獨立 feed
-DataSci Ocean [English]  (en)     <- 英文節目，獨立 feed、獨立提交
+DataSci Ocean｜AI 論文白話拆解  (zh-TW)  <- 中文節目，獨立 feed
+DataSci Ocean [English]          (en)     <- 英文節目，獨立 feed、獨立提交
 ```
 
 兩邊各自上架、各自累積訂閱，聽眾不會互相看到。這是平台限制，沒有繞路方式。節目名、簡介、網址都在 `brand.SHOW` / `brand.DESCRIPTION`，各語言一份。
+
+**上架名與口播名是分開的（2026-12-27 起）：** `brand.SHOW[lang]["feed_title"]` 只進 RSS 的節目 `title`，可以帶搜尋關鍵字；`brand.SHOW[lang]["name"]` 是口播與驗證名，中文維持 `DataSci Ocean`。逐字稿、`NAME_HINT`、`verify.py` 與既有音檔都跟著口播名，**改上架名不要動到它們，稿子裡也不要念上架名的後綴**。
 
 ---
 
@@ -34,7 +36,7 @@ DataSci Ocean [English]  (en)     <- 英文節目，獨立 feed、獨立提交
 
 | 欄位 | 值 | 注意 |
 |---|---|---|
-| `title` | `DataSci Ocean` | 英文版另一個節目 |
+| `title` | `DataSci Ocean｜AI 論文白話拆解` | 上架顯示名 `feed_title`，不是口播名（第二節）；英文版另一個節目 |
 | `description` / `itunes:summary` | `brand.DESCRIPTION[lang]` | Spotify 上限 600 字元，`brand.py` 匯入時就擋 |
 | `language` | `zh-TW` | **勿填 `zh-CN`**：填錯會影響平台分類與推薦，而多數範例寫的是 `zh-CN` |
 | `itunes:category` | `Technology` | |
@@ -178,3 +180,41 @@ uv run python pipeline/publish_rss.py --episode <slug> --receipt-url <單集連�
 ### 英文版
 
 `--lang en` 會產生另一份獨立 feed（`en/feed.xml`），Actions 會自動處理 `en/episodes.json`。第一次上架前要另外向平台提交（第二節）。**目前一集只有一個 `publish-receipt.json`**，中英都上架時第二份回執會被擋下或（加 `--force`）蓋掉第一份；遇到時停下回報，由 Root 決定契約怎麼改。
+
+---
+
+## 七、線上變更紀錄
+
+不是發新集、但動到公開 feed 的變更記在這裡，新的放上面。
+
+### 2026-12-27：上架名、00:00 首章、排程範本
+
+Johnny 同意後推送，發布 repo commit `013492f`（前一版 `9d980d5`，要還原就從那裡取舊內容）。
+
+| 代號 | 改動 |
+|---|---|
+| POD-P0-5 | 中文節目上架名由 `DataSci Ocean` 改為 `DataSci Ocean｜AI 論文白話拆解`；口播名、`itunes:author` 與音檔不變 |
+| POD-P0-2 | ep001–ep017 重產 show notes（ep016、ep017 當時仍在排程中）：首章一律 00:00、時間補零；ep014 的 `utm_campaign` 補上 `ep014-` 前綴。連帶影響：ep001–ep009 舊版結尾的「AI 語音合成」說明不再出現（依第一節的決定） |
+| POD-P0-3 | `publish-due.yml` 改為週六台北 08:37–18:37 每 30 分鐘，`build_feed.py` 與 `README.md` 同步 |
+
+guid、`pubDate`、單集標題、音檔網址與大小都沒有變。
+
+**待辦：2027-01-24（4 週後）檢查成效**，結果補記在本節：
+
+1. **iTunes Search 台灣區排名**（節目 ID `6816790612`）。改名前的基準，2026-12-27 量測（`https://itunes.apple.com/search?term=<關鍵字>&country=tw&media=podcast&entity=podcast&limit=200`）：
+
+   | 關鍵字 | 排名 / 結果數 |
+   |---|---|
+   | DataSci Ocean、datasciocean | 1 / 1 |
+   | AI 論文 拆解 | 2 / 3 |
+   | AI 論文 | 未出現 / 9 |
+   | 論文 | 未出現 / 38 |
+   | 論文白話、白話 AI | 未出現 / 3 |
+   | AI | 未出現 / 97 |
+   | AI Agent | 未出現 / 98 |
+   | LLM | 未出現 / 67 |
+   | 人工智慧 | 未出現 / 5 |
+   | 機器學習 | 未出現 / 2 |
+
+   先用 `https://itunes.apple.com/lookup?id=6816790612&country=tw` 確認 Apple 已換成新名稱，還沒換的話排名不能比較。
+2. **上架準點率：** 預定台北 09:00，看發布 repo 裡 `feed: publish due episodes` 的 commit 時間。舊排程的基準：ep014（12-19）14:00、ep015（12-26）15:05。新排程看 ep016（2027-01-02）、ep017（2027-01-09）與之後各集。

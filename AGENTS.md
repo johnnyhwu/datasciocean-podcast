@@ -26,7 +26,7 @@
 | 要做的事 | 讀 |
 |---|---|
 | 做一集（中文或英文） | `podcast` skill：`.agents/skills/podcast/SKILL.md`，寫稿前必讀的 reference 由它指引 |
-| 發布、排程、寫回執、RSS 欄位、平台現況 | `docs/DISTRIBUTION.md` |
+| 發布、排程、寫回執、RSS 欄位、平台現況、線上變更紀錄 | `docs/DISTRIBUTION.md` |
 | 重切片頭、轉場、片尾，查音樂授權 | `docs/MUSIC.md` |
 | 改節目封面 | `docs/COVER-ART.md` |
 | 了解當初為什麼這樣選（**歷史紀錄，不是規範**） | `docs/RESEARCH-HISTORY.md`、`docs/TTS-VENDOR-SURVEY.md`、`docs/TTS-TEST-SUITE.md`、`docs/MUSIC-MODEL-SURVEY.md` |
@@ -99,7 +99,7 @@ pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
   master.py               BS.1770-4 響度量測與正規化
   speedup.py              WSOLA 變速（給 assemble.py 用）
   shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）與章節硬檢查（首章必為 00:00）
-  brand.py                節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
+  brand.py                節目層級常數：口播名 name 與上架名 feed_title（分開，見 docs/DISTRIBUTION.md 第二節）、網址、簡介、NAME_HINT、交付速度
   publish_rss.py          自管 RSS 發布與回執（預設 dry-run）
   feed_render.py          RSS 渲染與驗證；feed_repo_template/ 是發布 repo 的範本
 feed/state.json           發布紀錄（進版控）；feed/<lang>/ 是 dry-run 預覽（gitignore）
