@@ -297,7 +297,7 @@ def shownotes_html(md: str, slug: str, lang: str) -> str:
 def channel_dict(lang: str, base: str, owner_email: str | None) -> dict:
     show = SHOW[lang]
     return {
-        "title": show["name"],
+        "title": show["feed_title"],        # 上架顯示名,不是口播名 show["name"]
         "link": show["site"],
         "language": show["language"],
         "description": DESCRIPTION[lang],

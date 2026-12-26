@@ -77,9 +77,14 @@ I'm Johnny. Adapted from my own notes. Diagrams and code: https://datasciocean.c
 # validate.py 會檢查 identity 段有沒有帶。
 NAME_HINT = {"zh": "「DataSci Ocean」是節目名，用英文清楚地念，Data 和 Sci 分開。"}
 
+# 節目有兩個名字,用途不同,不要合併:
+#   name        口播/驗證名:逐字稿念的、NAME_HINT 與 verify.py 比對的都是它。
+#   feed_title  上架顯示名:只進 RSS 的 <title>(平台列表與搜尋看到的),可帶搜尋關鍵字。
+#               改它不需要動任何音檔或逐字稿;線上要重新 `publish_rss.py --confirm` 才會變。
 SHOW = {
     "zh": {
         "name": "DataSci Ocean",
+        "feed_title": "DataSci Ocean｜AI 論文白話拆解",
         "language": "zh-TW",          # 不是 zh-CN,填錯會影響平台分類
         "site": SITE,
         # {category} 預設 paper-intro(舊集數 meta.json 沒有 category 欄位時的
@@ -89,6 +94,7 @@ SHOW = {
     },
     "en": {
         "name": "DataSci Ocean [English]",
+        "feed_title": "DataSci Ocean [English]",
         "language": "en",
         "site": SITE + "/en/",
         "post": SITE + "/en/{category}/{article}/",
