@@ -1,11 +1,13 @@
 # 由 datasciocean-podcast/pipeline/feed_repo_template/ 產生,改那邊再 --confirm 推送。
-# 每週六台北 09:00 把 pubDate 到期的集數編進 <lang>/feed.xml(音檔早已在 Releases)。
+# 每週六台北 08:37 起每 30 分鐘,把 pubDate 到期的集數編進 <lang>/feed.xml(音檔早已在 Releases)。
+# GitHub 的排程常延遲數小時或漏跑,所以排很多次;重跑是冪等的,沒有新到期的集數就不 commit。
 name: publish-due
 
 on:
   schedule:
-    - cron: "0 1 * * 6"     # 週六 01:00 UTC = 台北 09:00
-    - cron: "30 2 * * 6"    # 保險:排程偶爾延遲或漏跑時補一次(冪等)
+    # cron 是 UTC。避開整點與半點:GitHub 在整點負載最高,最容易延遲
+    - cron: "37 0 * * 6"        # 台北週六 08:37
+    - cron: "7,37 1-10 * * 6"   # 台北週六 09:07–18:37,每 30 分鐘
   workflow_dispatch:
 
 permissions:
@@ -20,28 +22,39 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      # 一定要指定分支:預設會 checkout 觸發當下的 commit,排隊中的執行會拿到
+      # 前一次執行推送之前的舊版,重複 commit 同一集然後推送失敗。
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Rebuild feeds with due episodes
-        run: |
-          for lang in zh en; do
-            if [ -f "$lang/episodes.json" ]; then
-              python3 scripts/build_feed.py "$lang"
-            fi
-          done
-
-      - name: Commit and push if changed
+      - name: Publish due episodes (idempotent)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- '*/feed.xml'
-          if git diff --cached --quiet; then
-            echo "沒有到期的新集數,feed 不變"
-            exit 0
-          fi
-          git commit -m "feed: publish due episodes ($(date -u +%Y-%m-%dT%H:%MZ))"
-          git push
-          # GITHUB_TOKEN 的 push 不一定觸發 Pages 重建,明確要求一次
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+          for attempt in 1 2 3; do
+            # 每次都從最新的 main 重算;推送撞到 publish_rss.py --confirm 時才會重試
+            git fetch origin main
+            git reset --hard origin/main
+            for lang in zh en; do
+              if [ -f "$lang/episodes.json" ]; then
+                python3 scripts/build_feed.py "$lang"
+              fi
+            done
+            git add -A -- '*/feed.xml'
+            if git diff --cached --quiet; then
+              echo "沒有到期的新集數,feed 不變"
+              exit 0
+            fi
+            git commit -m "feed: publish due episodes ($(date -u +%Y-%m-%dT%H:%MZ))"
+            if git push origin HEAD:main; then
+              # GITHUB_TOKEN 的 push 不一定觸發 Pages 重建,明確要求一次
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+              exit 0
+            fi
+            echo "推送失敗(第 ${attempt} 次),重新取得 main 再試"
+          done
+          echo "::error::連續 3 次推送失敗"
+          exit 1

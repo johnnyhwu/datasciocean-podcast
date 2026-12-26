@@ -4,9 +4,12 @@
 `meta.json` 有集數層級的標題與重點,音檔長度加上 stitch.py 的停頓規則
 就是時間戳記。時間戳記幾乎零成本,但部分平台會直接渲染成可點擊章節。
 
-不通過章節檢查就不產出檔案。
+平台只認「從 00:00 起算」的章節清單,所以第一章一律是 00:00:逐字稿的章節
+標記多半從開場四段之後才開始,`build_chapters` 會自動補上開場章。
+不通過章節檢查(`check_chapters`)就不產出檔案,舊的 SHOWNOTES.md 也不會被動到。
 
 用法:uv run python pipeline/shownotes.py out/<slug>/<lang>
+     uv run python pipeline/shownotes.py --check out/<slug>/<lang>   # 只檢查既有檔案,不寫入
 """
 import json
 import re
@@ -159,13 +162,122 @@ def report_style(m, chapters, lang):
 
 
 def hhmmss(s: float) -> str:
+    """一律補零:MM:SS,滿一小時才用 HH:MM:SS。"""
     s = int(s)
-    return f"{s//3600}:{s//60%60:02d}:{s%60:02d}" if s >= 3600 \
-        else f"{s//60}:{s%60:02d}"
+    return f"{s//3600:02d}:{s//60%60:02d}:{s%60:02d}" if s >= 3600 \
+        else f"{s//60:02d}:{s%60:02d}"
+
+
+# --------------------------------------------------------------------------
+# 章節
+# --------------------------------------------------------------------------
+
+MIN_CHAPTERS, MAX_CHAPTERS = 4, 6    # 含 00:00 開場章;少於下限擋下,多於上限只提醒
+MIN_GAP_S = 30                       # Spotify 建議每章至少 30 秒,只提醒
+CHAPTER_HEAD = {"zh": "章節", "en": "Chapters"}
+CHAPTER_LINE = re.compile(r"- ((?:\d{2}:)?[0-5]\d:[0-5]\d) (\S.*)")
+STAMP = re.compile(r"\d{1,2}:\d{2}")
+# 開場章標題取到第一個句子收尾為止。逗號不算,不然會切出「你只按一次同意」這種半句話;
+# 半形標點後面要是空白或結尾,才不會切在小數點或比例上。
+HOOK_END = re.compile(r"[？?！!]|[。：；]|[.:;](?=\s|$)")
+
+
+def opening_title(title: str) -> str:
+    """從當集標題取出開場鉤子:去掉開頭【名稱】,取第一個完整句子。"""
+    t = title[LEAD_BRACKET.match(title).end():] if LEAD_BRACKET.match(title) else title
+    hit = HOOK_END.search(t)
+    if not hit:
+        return t.strip()
+    end = hit.end() if hit.group() in "？?！!" else hit.start()
+    return t[:end].strip()
+
+
+def build_chapters(rows, marks, title):
+    """回傳 [(秒, 標題)],第一章必為 0 秒。
+
+    第一段(hook)自己標了 `chapter` 就用那個標題,並把時間拉到 0
+    (片頭音樂算開場的一部分);沒標就用當集標題的鉤子補一章。
+    有標記卻找不到時間的段落直接報錯 —— 那代表混音缺段,不能默默少一章。
+    """
+    tagged = [r for r in rows if r.get("chapter")]
+    lost = [r["id"] for r in tagged if r["id"] not in marks]
+    if lost:
+        raise SystemExit(f"✗ 章節段落沒有時間戳(混音缺段?):{'、'.join(lost)}")
+    chapters = [(marks[r["id"]], r["chapter"]) for r in tagged]
+    if tagged and tagged[0]["id"] == rows[0]["id"]:
+        return [(0.0, chapters[0][1])] + chapters[1:]
+    return [(0.0, opening_title(title))] + chapters
+
+
+def check_chapters(md: str, lang: str) -> list:
+    """檢查 SHOWNOTES.md 的章節區塊,回傳錯誤清單。查的是最後的文字而不是
+    中間資料,所以手改過或舊版產生的檔案也擋得到(publish_rss.py 也用這支)。"""
+    lines = md.splitlines()
+    head = f"**{CHAPTER_HEAD[lang]}**"
+    if head not in lines:
+        return [f"找不到「{head}」區塊"]
+    body = []
+    for ln in lines[lines.index(head) + 1:]:
+        if ln.startswith("**"):
+            break
+        if ln.strip():
+            body.append(ln)
+
+    errs, secs = [], []
+    for ln in body:
+        m = CHAPTER_LINE.fullmatch(ln)
+        if not m:
+            errs.append(f"章節要一行一個,格式「- MM:SS 標題」(補零):{ln!r}")
+            continue
+        if STAMP.search(m.group(2)):
+            errs.append(f"同一行有兩個時間戳,每章要獨立一行:{ln!r}")
+        t = 0
+        for part in m.group(1).split(":"):
+            t = t * 60 + int(part)
+        secs.append(t)
+    if body and not re.match(r"- (?:00:)?00:00 ", body[0]):
+        errs.append(f"第一章必須從 00:00 開始,讀到:{body[0]!r}")
+    if len(body) < MIN_CHAPTERS:
+        errs.append(f"只有 {len(body)} 章(含 00:00 開場),至少要 {MIN_CHAPTERS} 章;"
+                    f"在 beats 的 signpost 段加 \"chapter\" 欄位")
+    if any(b <= a for a, b in zip(secs, secs[1:])):
+        errs.append("章節時間沒有嚴格遞增")
+    return errs
+
+
+def report_chapters(chapters):
+    """提醒式檢查,不擋產出:章數與間隔。"""
+    if len(chapters) > MAX_CHAPTERS:
+        print(f"    ⚠ {len(chapters)} 章(含 00:00 開場),"
+              f"建議收斂到 {MIN_CHAPTERS}-{MAX_CHAPTERS} 章")
+    for (a, _), (b, name) in zip(chapters, chapters[1:]):
+        if b - a < MIN_GAP_S:
+            print(f"    ⚠ 「{name}」距離前一章只有 {b - a:.0f} 秒,"
+                  f"建議至少 {MIN_GAP_S} 秒")
+
+
+def check_file(path: Path):
+    """--check:只讀不寫。"""
+    if path.is_dir():
+        path = path / "SHOWNOTES.md"
+    lang = path.parent.name
+    if lang not in SHOW:
+        raise SystemExit(f"目錄最後一層要是語言(zh/en),讀到「{lang}」")
+    errs = check_chapters(path.read_text(), lang)
+    if errs:
+        raise SystemExit("\n".join(f"✗ {e}" for e in errs))
+    print(f"✓ 章節檢查通過:{path}")
 
 
 def main():
-    out_dir = Path(sys.argv[1]).resolve()
+    args = sys.argv[1:]
+    check = "--check" in args
+    args = [a for a in args if a != "--check"]
+    if len(args) != 1 or args[0].startswith("-"):
+        raise SystemExit("用法:shownotes.py [--check] out/<slug>/<lang>")
+    out_dir = Path(args[0]).resolve()
+    if check:
+        return check_file(out_dir)
     lang, slug = out_dir.name, out_dir.parent.name
     if lang not in SHOW:
         raise SystemExit(f"目錄最後一層要是語言(zh/en),讀到「{lang}」")
@@ -175,13 +287,8 @@ def main():
     meta = json.loads((ep_dir / "meta.json").read_text())
     m, show = meta[lang], SHOW[lang]
 
-    # --- gate:章節 -------------------------------------------------
-    chapters = [r for r in rows if r.get("chapter")]
-    if len(chapters) < 4:
-        raise SystemExit(f"✗ 只有 {len(chapters)} 個章節標記,至少要 4 個。"
-                         f"在 beats 的 signpost 段加 \"chapter\" 欄位。")
-
     marks, total = timeline(out_dir, rows)
+    chapters = build_chapters(rows, marks, m["title"])
     raw_url = show["post"].format(category=meta.get("category", "paper-intro"),
                                   article=meta["article"])
     url = append_utm(raw_url, source="podcast", medium="shownotes",
@@ -190,20 +297,25 @@ def main():
     L = [f"# {m['title']}", "", m["summary"], ""]
     L += [f"**{'這集你會知道' if lang == 'zh' else 'In this episode'}**", ""]
     L += [f"- {b}" for b in m["bullets"]] + [""]
-    L += [f"**{'章節' if lang == 'zh' else 'Chapters'}**", ""]
-    for r in chapters:
-        if r["id"] in marks:
-            L.append(f"- {hhmmss(marks[r['id']])} {r['chapter']}")
+    L += [f"**{CHAPTER_HEAD[lang]}**", ""]
+    L += [f"- {hhmmss(t)} {name}" for t, name in chapters]
     L += ["", f"**{'原文' if lang == 'zh' else 'Read the original'}**", "",
           f"{FOOTER[lang]}", "", f"{url}", ""]
 
+    # --- gate:章節。先檢查再寫檔 --------------------------------------
+    md = "\n".join(L)
+    errs = check_chapters(md, lang)
+    if errs:
+        raise SystemExit("\n".join(f"✗ {e}" for e in errs))
     dst = out_dir / "SHOWNOTES.md"
-    dst.write_text("\n".join(L))
+    dst.write_text(md)
 
     print(f"{slug}/{lang}  第 {meta['number']} 集  {hhmmss(total)}  "
           f"{len(chapters)} 章")
     report_copy(m, meta["article"], lang)
-    report_style(m, [r["chapter"] for r in chapters], lang)
+    report_style(m, [name for _, name in chapters], lang)
+    report_chapters(chapters)
+    print(f"  00:00 開場章:{chapters[0][1]}")
     print(f"  ✓ 原文連結 {url}")
     print(f"-> {dst}")
 

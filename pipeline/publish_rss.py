@@ -9,7 +9,7 @@
   下一個週六台北 09:00」。音檔在 --confirm 時就先上傳,但 `<lang>/feed.xml`
   只放 `pubDate <= 現在` 的集數(Spotify 有時會無視未來日期直接公開);
   排程中的集數只寫進發布 repo 的 `<lang>/episodes.json`,由那邊的 GitHub Actions
-  (`publish-due.yml`,每週六 01:00 UTC)時間到了再編進 feed。
+  (`publish-due.yml`,每週六台北 08:37 起每 30 分鐘)時間到了再編進 feed。
 - `feed/state.json`(進版控)是「已經上傳/排定了什麼」的唯一紀錄:guid、pubDate、
   發布時的標題、Release tag、音檔大小與長度、`uploaded`。**guid 一經發布永不改。**
 - 渲染與驗證在 `feed_render.py`(純標準庫),--confirm 時原封不動複製到發布 repo
@@ -50,7 +50,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).parent))
 from brand import DESCRIPTION, SHOW              # 節目層級字串只有一份
-from shownotes import append_utm                 # UTM 規則只有一份(根目錄契約 6)
+from shownotes import append_utm, check_chapters # UTM(根目錄契約 6)與章節規則只有一份
 import feed_render                               # 渲染與驗證只有一份(兩個 repo 共用)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -341,6 +341,11 @@ def build_episodes(state, lang, out_dir, base, repo, add, pub_override, now):
         sn = out_dir / slug / lang / "SHOWNOTES.md"
         if not sn.exists():
             raise SystemExit(f"✗ {slug}:找不到 {sn},先跑 shownotes.py")
+        if slug not in eps:              # 只擋新集數;已發布的舊集數早於這條規則
+            bad = check_chapters(sn.read_text(), lang)
+            if bad:
+                raise SystemExit(f"✗ {slug}:{sn} 章節不合格,重跑 shownotes.py\n  "
+                                 + "\n  ".join(bad))
         e["_episode"] = {
             "slug": slug,
             "guid": e["guid"],

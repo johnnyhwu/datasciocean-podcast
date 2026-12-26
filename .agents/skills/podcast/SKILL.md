@@ -76,7 +76,7 @@ JSON 陣列格式：
     "beat": "簡短說明這段的作用",
     "style": "<骨幹句>。<情境語氣>",
     "text": "<逐字稿>",
-    "chapter": "<選填，僅標在主要轉折/signpost 段，寫法見 SHOWNOTES.md>"
+    "chapter": "<選填，整集標 3–5 個在主要轉折/signpost 段，00:00 開場章自動補，寫法見 SHOWNOTES.md>"
   }
 ]
 ```
@@ -237,7 +237,7 @@ uv run python pipeline/assemble.py out/<slug>/zh \
 uv run python pipeline/shownotes.py out/<slug>/zh
 ```
 
-看它印出的截斷預覽與 `⚠`，照 `reference/SHOWNOTES.md` 修 `meta.json` 後重跑。原文連結會自動附 UTM（根目錄契約 6）。
+看它印出的截斷預覽、00:00 開場章與 `⚠`，照 `reference/SHOWNOTES.md` 修 `meta.json` 後重跑。原文連結會自動附 UTM（根目錄契約 6）。
 
 ---
 
