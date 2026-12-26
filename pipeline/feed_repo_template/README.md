@@ -5,5 +5,5 @@
 - 封面:`cover-3000.jpg`
 
 本 repo 由 `datasciocean-podcast` 的 `pipeline/publish_rss.py --confirm` 推送產生,**不要手動編輯**。
-`<lang>/episodes.json` 含排程中的集數;`.github/workflows/publish-due.yml` 每週六台北 09:00
+`<lang>/episodes.json` 含排程中的集數;`.github/workflows/publish-due.yml` 每週六台北 08:37–18:37 每 30 分鐘
 執行 `scripts/build_feed.py`,把 `pubDate` 已到的集數編進 `<lang>/feed.xml`。

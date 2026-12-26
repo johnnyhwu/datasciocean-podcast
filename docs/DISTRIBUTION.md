@@ -84,9 +84,30 @@ DataSci Ocean [English]  (en)     <- 英文節目，獨立 feed、獨立提交
 
 - **排程規則：** 新集數沒帶 `--pub-date` 時，自動排到「最後一集與現在兩者之後的下一個週六台北 09:00」。一次加多集就依序排到之後的週六。`--pub-date 2026-12-26T09:00:00+08:00` 可以指定時間，`--pub-date now` 表示立刻公開。
 - **為什麼 feed 只放到期的集數：** Spotify 有時會無視 `<item>` 的未來日期，一看到就直接公開。所以排程中的集數只放在 `episodes.json`，**音檔在 `--confirm` 時就先上傳到 Release**。
-- **自動上架：** `publish-due.yml` 每週六 01:00 UTC（台北 09:00）執行，02:30 UTC 再補跑一次以防排程延遲；也可以從 Actions 頁面手動 `workflow_dispatch`（只會編入 `pubDate` 已到的集數，不會提早公開，所以 Johnny 同意過的集數補跑不用再問）。**GitHub 的排程常延遲數小時**：2026-12-19 與 12-26 都在台北 14:00–17:00 才實際執行，當天早上還沒出現不代表失敗。到台北 18:00 還沒有，依序查：Actions 的 `publish-due` 執行紀錄 → 線上 `feed.xml` 有沒有該集（沒有就手動 `workflow_dispatch`）→ 平台（feed 有而平台沒有，就是平台還沒抓，等隔天再看）。它執行 `scripts/build_feed.py`，feed 有變才 commit、push，並觸發 Pages 重建。沒有新集數時產出逐位元相同（`lastBuildDate` 取最新一集的 pubDate），不會產生空 commit。
-- **改了 `feed_render.py` 或 `feed_repo_template/`，要再跑一次 `--confirm`**，發布 repo 裡的副本才會更新。
+- **自動上架：** `publish-due.yml` 每週六台北 08:37 起每 30 分鐘檢查一次，到 18:37 為止（UTC 00:37–10:37，避開負載最高的整點）。08:37 那次早於 09:00 的 `pubDate`，準時執行時不會上架，作用是延遲時補位。重跑是冪等的：每次從最新的 `main` 重算，沒有新到期的集數就不 commit。也可以從 Actions 頁面手動 `workflow_dispatch`（只會編入 `pubDate` 已到的集數，不會提早公開，所以 Johnny 同意過的集數補跑不用再問）。**GitHub 的排程常延遲數小時**：舊排程（一天兩次）在 2026-12-19 與 12-26 都到台北 14:00–17:00 才實際執行。多排幾次能提高早點上架的機會，但不保證準時，當天早上還沒出現不代表失敗。到台北 18:00 還沒有，依序查：Actions 的 `publish-due` 執行紀錄 → 線上 `feed.xml` 有沒有該集（沒有就手動 `workflow_dispatch`）→ 平台（feed 有而平台沒有，就是平台還沒抓，等隔天再看）。它執行 `scripts/build_feed.py`，feed 有變才 commit、push，並觸發 Pages 重建。沒有新集數時產出逐位元相同（`lastBuildDate` 取最新一集的 pubDate），不會產生空 commit。
+- **改了 `feed_render.py` 或 `feed_repo_template/`，發布 repo 裡的副本要同步才會生效**，步驟見下一小節。
 - **GitHub 會停用 60 天沒有活動的 repo 的排程 workflow。** 如果超過兩個月沒發新集，要到 Actions 頁面重新啟用。
+
+### 同步範本到公開發布 repo（**要 Johnny 明確同意**）
+
+合併到本 repo 的 `main` 不會改到線上的排程。Repo Agent 不可自行推送，同意後擇一：
+
+- **搭下一集的 `--confirm` 一起同步（預設）：** 第六節步驟 2 本來就會複製這三個檔案，不用另外做事。
+- **只同步範本、不發新集：** 從本 repo 最新的 `origin/main` 執行，只動這三個檔案，不碰 `episodes.json`、`feed.xml` 與音檔：
+  ```bash
+  SYNC=$(mktemp -d)/feed-repo
+  gh repo clone johnnyhwu/datasciocean-podcast-feed "$SYNC"
+  cp pipeline/feed_repo_template/publish-due.yml "$SYNC/.github/workflows/publish-due.yml"
+  cp pipeline/feed_repo_template/README.md "$SYNC/README.md"
+  cp pipeline/feed_render.py "$SYNC/scripts/build_feed.py"
+  git -C "$SYNC" diff                 # 先看差異，應該只有這三個檔案
+  # ↓ 對外公開，同意後才執行
+  git -C "$SYNC" commit -am "chore: sync publish-due workflow template"
+  git -C "$SYNC" push origin HEAD:main
+  ```
+  推送 workflow 檔需要 `gh` 的 token 有 `workflow` scope（用 `gh auth status` 看；沒有就請 Johnny 執行 `gh auth refresh -s workflow`）。
+
+同步後驗證：`gh workflow run publish-due.yml -R johnnyhwu/datasciocean-podcast-feed` 手動跑一次，應該成功，而且沒有到期集數時不會多出 commit。
 
 ### 設定值
 

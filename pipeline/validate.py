@@ -165,9 +165,11 @@ def check(items, lang):
     # 章節標記給 show notes 的時間戳用。標在 signpost 上,聽眾看得懂的說法,
     # 不要用 beat 欄位那種內部描述(「路標 — 第一站」對聽眾沒有意義)。
     ch = [x for x in items if x.get("chapter")]
-    if len(ch) < 4:
-        warns.append(f"只有 {len(ch)} 個 chapter 標記,show notes 的章節會太少;"
-                     f"在主要的 signpost 段加 \"chapter\" 欄位(建議 6-10 個)")
+    # shownotes.py 會自動補 00:00 開場章;第一段自己標了 chapter 就不另外補。
+    n_ch = len(ch) + (0 if items and items[0].get("chapter") else 1)
+    if not 4 <= n_ch <= 6:
+        warns.append(f"show notes 會有 {n_ch} 章(含 00:00 開場),建議 4-6 章,"
+                     f"少於 4 章 shownotes.py 會擋下;在主要的 signpost 段增減 \"chapter\" 欄位")
 
     # --- 術語首次出現(只提醒,不擋) ---
     # 聽眾不能倒帶,英文術語第一次出現時若沒交代就等於丟掉他。這裡只能列出清單,

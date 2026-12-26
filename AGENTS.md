@@ -98,11 +98,12 @@ pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
   assemble.py             混音 + 正規化 + 轉 .m4a
   master.py               BS.1770-4 響度量測與正規化
   speedup.py              WSOLA 變速（給 assemble.py 用）
-  shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）與章節檢查
+  shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）與章節硬檢查（首章必為 00:00）
   brand.py                節目層級常數：名稱、網址、簡介、NAME_HINT、交付速度
   publish_rss.py          自管 RSS 發布與回執（預設 dry-run）
   feed_render.py          RSS 渲染與驗證；feed_repo_template/ 是發布 repo 的範本
 feed/state.json           發布紀錄（進版控）；feed/<lang>/ 是 dry-run 預覽（gitignore）
+tests/                    單元測試（unittest，不花錢、不連網）
 music/                    片頭、轉場、片尾成品；source/ 為授權原曲，cut.py 重切
 thumbnail/                節目封面（中英共用），cover-3000.jpg 為上傳用
 docs/                     見上方「要做什麼就讀什麼」
@@ -126,7 +127,7 @@ docs/                     見上方「要做什麼就讀什麼」
 
 1. **開工**（派工時 Root 可能已備好 worktree，先檢查；Johnny 直接指派而沒有 worktree 時，照根目錄 `AGENTS.md` §3 自己開）：在 worktree 裡 `git submodule update --init --remote blog`；軟連結主 clone 的 `.env`，TTS 才讀得到金鑰：`ln -s /Users/johnnyhwu/Desktop/datasciocean/repos/datasciocean-podcast/.env .env`。
 2. **開 PR 前：** `git fetch origin && git merge origin/main`。改了 skill、腳本或跨 repo 介面，**同一個 PR 同步更新本檔**。
-3. **檢查：** 本 repo 沒有自動測試套件。改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 會花錢，不要拿來測。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
+3. **檢查：** 單元測試只涵蓋章節規則與排程範本：`uv run python -m unittest discover -s tests`。其餘沒有自動測試，改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`shownotes.py --check`、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 會花錢，不要拿來測。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
 4. **收工：** 成品照 SKILL 步驟 10 移到主 clone 的 `out/<slug>/`，`rm -f .env` 移除軟連結，回報 PR 網址後停下。合併與移除 worktree 由 Root 做。
 
 一律用**繁體中文**與 Johnny 溝通。**預設一路做完，最後一次交付總結**；他明講「逐步確認」才逐步回報。

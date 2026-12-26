@@ -3,7 +3,7 @@
 - 本 repo 的 `publish_rss.py` import 它來產生與驗證 feed。
 - `publish_rss.py --confirm` 會把這支原封不動複製到發布 repo
   `johnnyhwu/datasciocean-podcast-feed` 的 `scripts/build_feed.py`,
-  由 GitHub Actions(`.github/workflows/publish-due.yml`,每週六台北 09:00)
+  由 GitHub Actions(`.github/workflows/publish-due.yml`,每週六台北 08:37 起每 30 分鐘)
   執行:把 `pubDate <= 現在` 的集數編進 `<lang>/feed.xml`。
   **改這支就要重新 --confirm 推送一次**,發布 repo 的副本才會跟上。
 
@@ -63,7 +63,7 @@ def _sub(parent, tag, text=None, **attrs):
 
 def render(channel: dict, due: list) -> bytes:
     """只收到期的集數。lastBuildDate 用最新一集的 pubDate 而不是現在時間,
-    這樣沒有新集數時重跑結果逐位元相同,Actions 不會每週空 commit。"""
+    這樣沒有新集數時重跑結果逐位元相同,Actions 不會空 commit。"""
     rss = ET.Element("rss", {"version": "2.0"})
     ch = _sub(rss, "channel")
     _sub(ch, "title", channel["title"])
