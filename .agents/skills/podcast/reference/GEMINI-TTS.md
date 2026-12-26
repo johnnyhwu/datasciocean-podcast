@@ -16,6 +16,7 @@
 - 現行直連預估費率：**約 US$0.015 / 分鐘音訊**（`validate.py` 的 `COST_PER_MIN`；未對帳，2027 起定價可能調整）。
 - 一集 25–35 分鐘音訊，單語預估約 **US$0.4–0.6**（中英兩版時長相近，成本也相近，不是「英文貴三倍」）。
 - **429 不一定是每分鐘限額：** Google 專案的每月支出上限（spending cap）用完時也回 429（訊息含 `spending cap`、不帶重試秒數）。`tts.py` 會視同每日額度用完、整批停下；這時只能請 Johnny 到 AI Studio 的 spend 頁調高上限，再加 `--resume` 續跑，不要自己反覆重試。
+- **402 是預付額度用完：** 訊息含 `prepayment credits are depleted`。`tts.py` 同樣整批停下；要 Johnny 到 AI Studio 的 billing 頁儲值後，再加 `--resume` 續跑。
 - Google 沒有查詢餘額的 API；Gemini TTS 已獲長期授權可直接執行，交付總結時依 `validate.py` 估價回報，並請使用者至 Google AI Studio billing 頁看實際扣款。
 
 ---
