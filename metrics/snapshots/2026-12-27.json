@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "type": "podcast_snapshot",
+  "taken_at": "2026-12-27T10:13:29+08:00",
+  "source_repo": "johnnyhwu/datasciocean-podcast-feed",
+  "totals": {
+    "public_episodes": 15,
+    "scheduled_episodes": 2,
+    "public_downloads": 152,
+    "scheduled_downloads": 3,
+    "mean_downloads_per_public_episode": 10.1,
+    "median_downloads_per_public_episode": 7
+  },
+  "imports": {},
+  "episodes": [
+    {
+      "slug": "ep001-mem0",
+      "lang": "zh",
+      "number": 1,
+      "title": "【Mem0 深度拆解】知識圖譜輸了論文卻不說？AI Agent 長期記憶只要 4 個動作",
+      "published_at": "2026-09-20T11:31:07+08:00",
+      "is_public": true,
+      "age_days": 97.9,
+      "release": {
+        "tag": "ep001-zh",
+        "published_at": "2026-12-12T21:44:34+08:00",
+        "asset_id": 870277092,
+        "asset_name": "ep001-mem0-zh.m4a",
+        "asset_created_at": "2026-12-12T21:44:28+08:00",
+        "size_bytes": 25368165,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep002-jev-overview",
+      "lang": "zh",
+      "number": 2,
+      "title": "又一個號稱超越 GPT 的神話？聊聊 Jev 的 193 倍跑分是如何「精選」出來的",
+      "published_at": "2026-09-25T13:00:02+08:00",
+      "is_public": true,
+      "age_days": 92.9,
+      "release": {
+        "tag": "ep002-zh",
+        "published_at": "2026-12-12T21:44:45+08:00",
+        "asset_id": 870277570,
+        "asset_name": "ep002-jev-overview-zh.m4a",
+        "asset_created_at": "2026-12-12T21:44:36+08:00",
+        "size_bytes": 33821698,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep003-wikiskill",
+      "lang": "zh",
+      "number": 3,
+      "title": "【WikiSkill 研究解析】AI 老是重複犯錯？讓它自己寫一本「失敗筆記」，真的有用嗎？",
+      "published_at": "2026-10-04T16:28:32+08:00",
+      "is_public": true,
+      "age_days": 83.7,
+      "release": {
+        "tag": "ep003-zh",
+        "published_at": "2026-12-12T21:44:54+08:00",
+        "asset_id": 870278006,
+        "asset_name": "ep003-wikiskill-zh.m4a",
+        "asset_created_at": "2026-12-12T21:44:47+08:00",
+        "size_bytes": 29336684,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep004-skillopt",
+      "lang": "zh",
+      "number": 4,
+      "title": "【SkillOpt】AI 老是重複犯錯？不改 AI 本身，只改它讀的操作手冊，能讓它少犯錯嗎？",
+      "published_at": "2026-10-10T17:09:33+08:00",
+      "is_public": true,
+      "age_days": 77.7,
+      "release": {
+        "tag": "ep004-zh",
+        "published_at": "2026-12-12T21:45:02+08:00",
+        "asset_id": 870278533,
+        "asset_name": "ep004-skillopt-zh.m4a",
+        "asset_created_at": "2026-12-12T21:44:56+08:00",
+        "size_bytes": 26888098,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep005-adaptive-chunking",
+      "lang": "zh",
+      "number": 5,
+      "title": "【Adaptive Chunking】AI 查公司文件老答非所問？可能是文件被切成小塊的方式出了問題",
+      "published_at": "2026-10-17T09:30:00+08:00",
+      "is_public": true,
+      "age_days": 71.0,
+      "release": {
+        "tag": "ep005-zh",
+        "published_at": "2026-12-12T21:45:11+08:00",
+        "asset_id": 870278928,
+        "asset_name": "ep005-adaptive-chunking-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:05+08:00",
+        "size_bytes": 27417003,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep006-prompt-repetition",
+      "lang": "zh",
+      "number": 6,
+      "title": "【Prompt Repetition】題目貼兩遍，AI 答對的機率會變高嗎？",
+      "published_at": "2026-10-24T09:30:00+08:00",
+      "is_public": true,
+      "age_days": 64.0,
+      "release": {
+        "tag": "ep006-zh",
+        "published_at": "2026-12-12T21:45:19+08:00",
+        "asset_id": 870279428,
+        "asset_name": "ep006-prompt-repetition-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:13+08:00",
+        "size_bytes": 21632833,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep007-claude-code",
+      "lang": "zh",
+      "number": 7,
+      "title": "【Claude Code】AI 寫程式助手，怎麼自己動手幫你改程式？",
+      "published_at": "2026-10-31T09:00:00+08:00",
+      "is_public": true,
+      "age_days": 57.1,
+      "release": {
+        "tag": "ep007-zh",
+        "published_at": "2026-12-12T21:45:26+08:00",
+        "asset_id": 870279847,
+        "asset_name": "ep007-claude-code-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:21+08:00",
+        "size_bytes": 23273121,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep008-verbalized-sampling",
+      "lang": "zh",
+      "number": 8,
+      "title": "【Verbalized Sampling】AI 越調教越沒新意？只改問法，答案會變多樣嗎？",
+      "published_at": "2026-11-07T09:30:00+08:00",
+      "is_public": true,
+      "age_days": 50.0,
+      "release": {
+        "tag": "ep008-zh",
+        "published_at": "2026-12-12T21:45:34+08:00",
+        "asset_id": 870280283,
+        "asset_name": "ep008-verbalized-sampling-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:29+08:00",
+        "size_bytes": 18523926,
+        "downloads": 6
+      }
+    },
+    {
+      "slug": "ep009-agentopt",
+      "lang": "zh",
+      "number": 9,
+      "title": "【AgentOpt】幾個 AI 分工合作，讓最強的負責規劃，為什麼答對的反而更少？",
+      "published_at": "2026-11-14T09:30:00+08:00",
+      "is_public": true,
+      "age_days": 43.0,
+      "release": {
+        "tag": "ep009-zh",
+        "published_at": "2026-12-12T21:45:41+08:00",
+        "asset_id": 870280643,
+        "asset_name": "ep009-agentopt-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:36+08:00",
+        "size_bytes": 21611741,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep010-jevact",
+      "lang": "zh",
+      "number": 10,
+      "title": "【JevAct】你要 AI 客服改最便宜的班機，它改成第二便宜的，為什麼專門把關的檢查也抓不到？",
+      "published_at": "2026-11-22T00:01:29+08:00",
+      "is_public": true,
+      "age_days": 35.4,
+      "release": {
+        "tag": "ep010-zh",
+        "published_at": "2026-12-12T21:45:49+08:00",
+        "asset_id": 870281008,
+        "asset_name": "ep010-jevact-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:44+08:00",
+        "size_bytes": 20692903,
+        "downloads": 8
+      }
+    },
+    {
+      "slug": "ep011-is-bash-all-you-need",
+      "lang": "zh",
+      "number": 11,
+      "title": "【Is Bash All You Need】讓 AI 自己動手做事，給它一整套專用工具，為什麼分數反而輸給一個打指令的視窗？",
+      "published_at": "2026-11-28T09:00:00+08:00",
+      "is_public": true,
+      "age_days": 29.1,
+      "release": {
+        "tag": "ep011-zh",
+        "published_at": "2026-12-12T21:45:56+08:00",
+        "asset_id": 870281406,
+        "asset_name": "ep011-is-bash-all-you-need-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:51+08:00",
+        "size_bytes": 19051890,
+        "downloads": 7
+      }
+    },
+    {
+      "slug": "ep012-videojev",
+      "lang": "zh",
+      "number": 12,
+      "title": "【VideoJev】兩分半鐘變一秒？AI 看影片答題快一百倍，先看是跟誰比",
+      "published_at": "2026-12-06T17:03:22+08:00",
+      "is_public": true,
+      "age_days": 20.7,
+      "release": {
+        "tag": "ep012-zh",
+        "published_at": "2026-12-12T21:46:02+08:00",
+        "asset_id": 870281796,
+        "asset_name": "ep012-videojev-zh.m4a",
+        "asset_created_at": "2026-12-12T21:45:58+08:00",
+        "size_bytes": 17929752,
+        "downloads": 6
+      }
+    },
+    {
+      "slug": "ep013-skillorchestra",
+      "lang": "zh",
+      "number": 13,
+      "title": "【SkillOrchestra】多個 AI 分工，誰來派？小模型照一本手冊派工，比 GPT-5 當主管更準也更省",
+      "published_at": "2026-12-12T09:30:00+08:00",
+      "is_public": true,
+      "age_days": 15.0,
+      "release": {
+        "tag": "ep013-zh",
+        "published_at": "2026-12-12T21:46:10+08:00",
+        "asset_id": 870282193,
+        "asset_name": "ep013-skillorchestra-zh.m4a",
+        "asset_created_at": "2026-12-12T21:46:05+08:00",
+        "size_bytes": 22517295,
+        "downloads": 21
+      }
+    },
+    {
+      "slug": "ep014-coding-agents-spend-your-money",
+      "lang": "zh",
+      "number": 14,
+      "title": "【AI 寫程式的帳單】錢多半花在重讀對話，不在寫：同一題重跑能差 30 倍",
+      "published_at": "2026-12-19T09:00:00+08:00",
+      "is_public": true,
+      "age_days": 8.1,
+      "release": {
+        "tag": "ep014-zh",
+        "published_at": "2026-12-12T21:46:18+08:00",
+        "asset_id": 870282668,
+        "asset_name": "ep014-coding-agents-spend-your-money-zh.m4a",
+        "asset_created_at": "2026-12-12T21:46:13+08:00",
+        "size_bytes": 19726361,
+        "downloads": 33
+      }
+    },
+    {
+      "slug": "ep015-always-on-agents",
+      "lang": "zh",
+      "number": 15,
+      "title": "【常駐 AI 代理】你只按一次同意，AI 卻退了兩次款：交代完就不用管的 AI，藏著哪些坑？",
+      "published_at": "2026-12-26T09:00:00+08:00",
+      "is_public": true,
+      "age_days": 1.1,
+      "release": {
+        "tag": "ep015-zh",
+        "published_at": "2026-12-13T09:09:58+08:00",
+        "asset_id": 872477443,
+        "asset_name": "ep015-always-on-agents-zh.m4a",
+        "asset_created_at": "2026-12-13T09:09:50+08:00",
+        "size_bytes": 24627086,
+        "downloads": 15
+      }
+    },
+    {
+      "slug": "ep016-harness-tax",
+      "lang": "zh",
+      "number": 16,
+      "title": "【外殼稅】同一個 AI 換套寫程式工具，帳單差五倍，解題卻差不多",
+      "published_at": "2027-01-02T09:00:00+08:00",
+      "is_public": false,
+      "age_days": null,
+      "release": {
+        "tag": "ep016-zh",
+        "published_at": "2026-12-26T00:49:52+08:00",
+        "asset_id": 941671584,
+        "asset_name": "ep016-harness-tax-zh.m4a",
+        "asset_created_at": "2026-12-26T00:49:32+08:00",
+        "size_bytes": 21714263,
+        "downloads": 1
+      }
+    },
+    {
+      "slug": "ep017-active-saddler",
+      "lang": "zh",
+      "number": 17,
+      "title": "【ActiveSaddler】AI 該先練哪幾題？用心排好的課表，竟贏不了隨便洗牌",
+      "published_at": "2027-01-09T09:00:00+08:00",
+      "is_public": false,
+      "age_days": null,
+      "release": {
+        "tag": "ep017-zh",
+        "published_at": "2026-12-26T22:37:28+08:00",
+        "asset_id": 946927650,
+        "asset_name": "ep017-active-saddler-zh.m4a",
+        "asset_created_at": "2026-12-26T22:37:10+08:00",
+        "size_bytes": 22408313,
+        "downloads": 2
+      }
+    }
+  ]
+}

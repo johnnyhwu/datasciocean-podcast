@@ -27,6 +27,7 @@
 |---|---|
 | 做一集（中文或英文） | `podcast` skill：`.agents/skills/podcast/SKILL.md`，寫稿前必讀的 reference 由它指引 |
 | 發布、排程、寫回執、RSS 欄位、平台現況、線上變更紀錄 | `docs/DISTRIBUTION.md` |
+| 抓每週量測快照、看下載數與增量 | `docs/DISTRIBUTION.md` 第八節 |
 | 重切片頭、轉場、片尾，查音樂授權 | `docs/MUSIC.md` |
 | 改節目封面 | `docs/COVER-ART.md` |
 | 了解當初為什麼這樣選（**歷史紀錄，不是規範**） | `docs/RESEARCH-HISTORY.md`、`docs/TTS-VENDOR-SURVEY.md`、`docs/TTS-TEST-SUITE.md`、`docs/MUSIC-MODEL-SURVEY.md` |
@@ -102,6 +103,8 @@ pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
   brand.py                節目層級常數：口播名 name 與上架名 feed_title（分開，見 docs/DISTRIBUTION.md 第二節）、網址、簡介、NAME_HINT、交付速度
   publish_rss.py          自管 RSS 發布與回執（預設 dry-run）
   feed_render.py          RSS 渲染與驗證；feed_repo_template/ 是發布 repo 的範本
+  analytics.py            每週量測快照（唯讀 gh API＋選填平台 CSV）、--summary、--diff
+metrics/snapshots/        每週快照 YYYY-MM-DD.json（進版控），供根目錄 analytics 唯讀彙整
 feed/state.json           發布紀錄（進版控）；feed/<lang>/ 是 dry-run 預覽（gitignore）
 tests/                    單元測試（unittest，不花錢、不連網）
 music/                    片頭、轉場、片尾成品；source/ 為授權原曲，cut.py 重切
@@ -127,7 +130,7 @@ docs/                     見上方「要做什麼就讀什麼」
 
 1. **開工**（派工時 Root 可能已備好 worktree，先檢查；Johnny 直接指派而沒有 worktree 時，照根目錄 `AGENTS.md` §3 自己開）：在 worktree 裡 `git submodule update --init --remote blog`；軟連結主 clone 的 `.env`，TTS 才讀得到金鑰：`ln -s /Users/johnnyhwu/Desktop/datasciocean/repos/datasciocean-podcast/.env .env`。
 2. **開 PR 前：** `git fetch origin && git merge origin/main`。改了 skill、腳本或跨 repo 介面，**同一個 PR 同步更新本檔**。
-3. **檢查：** 單元測試只涵蓋章節規則與排程範本：`uv run python -m unittest discover -s tests`。其餘沒有自動測試，改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`shownotes.py --check`、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 會花錢，不要拿來測。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
+3. **檢查：** 單元測試只涵蓋章節規則、排程範本與量測快照：`uv run python -m unittest discover -s tests`。其餘沒有自動測試，改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`shownotes.py --check`、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 會花錢，不要拿來測。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
 4. **收工：** 成品照 SKILL 步驟 10 移到主 clone 的 `out/<slug>/`，`rm -f .env` 移除軟連結，回報 PR 網址後停下。合併與移除 worktree 由 Root 做。
 
 一律用**繁體中文**與 Johnny 溝通。**預設一路做完，最後一次交付總結**；他明講「逐步確認」才逐步回報。

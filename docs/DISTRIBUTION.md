@@ -1,6 +1,6 @@
 # 發布與 RSS 規範
 
-> **發布層的唯一規範**：平台、合規、RSS 欄位、排程與日常發布指令。
+> **發布層的唯一規範**：平台、合規、RSS 欄位、排程、日常發布指令與成效量測。
 > 製作流程看 `.agents/skills/podcast/SKILL.md`；節目層級字串的唯一來源是 `pipeline/brand.py`。
 
 ---
@@ -218,3 +218,49 @@ guid、`pubDate`、單集標題、音檔網址與大小都沒有變。
 
    先用 `https://itunes.apple.com/lookup?id=6816790612&country=tw` 確認 Apple 已換成新名稱，還沒換的話排名不能比較。
 2. **上架準點率：** 預定台北 09:00，看發布 repo 裡 `feed: publish due episodes` 的 commit 時間。舊排程的基準：ep014（12-19）14:00、ep015（12-26）15:05。新排程看 ep016（2027-01-02）、ep017（2027-01-09）與之後各集。
+
+---
+
+## 八、每週量測快照（POD-P0-4，2026-12-27 起）
+
+`pipeline/analytics.py` 用唯讀的 `gh api` 抓各集 Release 音檔的下載次數，寫成 `metrics/snapshots/YYYY-MM-DD.json`（台北日期，進版控，不含憑證），供根目錄 `analytics` skill 唯讀彙整。不碰公開 feed，不需要發布同意。
+
+```bash
+uv run python pipeline/analytics.py             # 抓今天的快照並印摘要，之後 commit 並走 PR
+uv run python pipeline/analytics.py --summary   # 只讀最新快照：各集下載數、近 7 天增量、集均
+uv run python pipeline/analytics.py --diff      # 最新 vs 前一份；也可以給一或兩個日期
+```
+
+- 從最新的 `origin/main` 執行：是否已公開、標題都取自 `feed/state.json`，舊的紀錄會判錯。
+- **每週固定同一天跑。** 近 7 天增量取間隔 5–10 天、最接近 7 天的舊快照，並印出實際間隔；沒有就顯示「—」。
+- 同一天重抓要加 `--force`；沒重新給的 CSV 資料會沿用。
+
+### 選填：平台後台 CSV
+
+由 Johnny 從 Spotify for Creators 或 Apple Podcasts Connect 的網頁匯出**每集一列**的 CSV（逐日明細不收），原檔不進版控：
+
+```bash
+uv run python pipeline/analytics.py --force --spotify-csv <檔> --apple-csv <檔> --csv-period all
+```
+
+`--csv-period` 必填，寫 `all` 或 `2026-12-21..2026-12-27`；兩個檔的期間不同就分兩次匯入。靠單集標題對集數，對不到的列會警告。**⚠️ 表頭別名還沒用真實匯出檔驗證過**（官方說明沒有列出 CSV 表頭）：第一次匯入若報「無法辨識」，把印出的實際表頭補進 `analytics.py` 的 `TITLE_HEADERS`／`METRIC_HEADERS`。
+
+### 快照欄位
+
+| 欄位 | 意義 |
+|---|---|
+| `totals` | 已公開與排程中分開計；集均與中位數**只算已公開的集數** |
+| `imports.<平台>` | CSV 的期間、收到的指標、對到與對不到的筆數；沒匯入就是空的 |
+| `episodes[].published_at`、`is_public`、`age_days` | 節目公開時間（`state.json` 的 `pub_date`）與快照當下的狀態 |
+| `episodes[].release` | Release 標籤與發布時間、音檔 `asset_id`、檔名、上傳時間、`size_bytes`、`downloads`（累計） |
+| `episodes[].spotify`、`.apple` | 該集的平台指標（有匯入才有） |
+
+### 判讀限制
+
+- **下載次數不是聽眾數。** GitHub 只給累計次數，分不出聽眾、平台抓檔、爬蟲與我們自己的測試，也不去重。平台若從自己的快取播放，這裡就看不到。看趨勢可以，收聽數要看平台後台。
+- **計數從音檔上傳起算**（`asset_created_at`）。ep001–ep013 是 2026-12-12 遷移時才上傳，之前在 Spotify 舊託管的收聽不在內，不能拿 `age_days` 去除。
+- 重傳音檔會讓計數歸零：`asset_id` 變了，增量顯示「—」。
+
+### 基線（2026-12-27）
+
+已公開 15 集共 152 次，集均 10.1、中位數 7。ep001–ep012 每集都是 6–8 次，幾乎相同，比較像平台抓檔的底噪，不像真實收聽；高於底噪的只有 ep013（21）、ep014（33）、ep015（15）。未公開的 ep016、ep017 也已有 1 與 2 次。
