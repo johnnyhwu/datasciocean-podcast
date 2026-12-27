@@ -11,3 +11,6 @@ archive/
 
 # 自管 RSS 的本地產物(公開版本在 datasciocean-podcast-feed repo)
 feed/*/
+
+# 平台後台匯出的 CSV 原檔(只有整理後的快照進版控)
+metrics/**/*.csv
