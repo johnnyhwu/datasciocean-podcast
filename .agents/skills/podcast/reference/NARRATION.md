@@ -1,7 +1,7 @@
 # 聽覺敘事與真人聊天心法
 
 這份文件決定一集 Podcast「聽起來像真人在跟你深聊，還是 AI 在唸論文摘要」。
-TTS 參數與陷阱在 `GEMINI-TTS.md`，字詞發音改寫在 `NORMALIZATION.md`。
+TTS 參數與陷阱在 `VOXCPM2-TTS.md`，字詞發音改寫在 `NORMALIZATION.md`。
 
 ## 唯一的前提與聲音人設
 
@@ -32,7 +32,7 @@ TTS 參數與陷阱在 `GEMINI-TTS.md`，字詞發音改寫在 `NORMALIZATION.md
 ### 2. `b01_identity`（10–15 秒）：俐落進題
 
 「這裡是 DataSci Ocean，我是 Johnny。」緊接著用一句話亮出今天的主角與核心問題。
-（絕不提 AI 語音；`style` 的寫法見 `SKILL.md` 步驟 3。）
+（絕不提 AI 語音。）
 
 ### 3. `b02_promise`（15–20 秒）：高價值承諾，不套填空句型
 
@@ -159,8 +159,7 @@ TTS 參數與陷阱在 `GEMINI-TTS.md`，字詞發音改寫在 `NORMALIZATION.md
 |---|---|
 | `id` / `role` / `beat` / `chapter` 位置 | 一對一對齊中文版（`chapter` 文字重寫成道地英文） |
 | `text` | **整段重寫**，像原生英文科技 Podcast 主持人跟朋友聊 |
-| `style` | 換英文骨幹句 + 英文語氣尾巴（`SKILL.md` 步驟 3 的表） |
-| 音色 | **不改**，沿用 `tts.py` 的預設值，不要加 `voice` 欄位 |
+| 音色 | 中英共用同一份參考音，不用設定 |
 
 ### 為什麼不能直接翻譯
 1. **中英夾雜的術語定錨消失了：** 英文版全英文，專有名詞第一次出現要靠語氣停頓與嵌入式白話標記。

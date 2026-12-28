@@ -2,7 +2,7 @@
 
 作者讀自己的稿子永遠覺得順、覺得聽眾懂。冷讀的做法是把文字交給**完全不知道本專案背景的全新 subagent**，靠陌生人的第一反應抓出盲點。
 
-**時機：一定要在花 TTS 的錢之前完成（SKILL.md 步驟 5.5 與 5.6）。** 花的只有 token，改稿零合成成本；回饋可以同步回頭修稿子與 show notes。每個有出的語言各做一次，下面的上限以單一語言計。
+**時機：一定要在合成之前完成（SKILL.md 步驟 5.5 與 5.6）。** 合成一集約一小時，先改稿就不用重合成；回饋可以同步回頭修稿子與 show notes。每個有出的語言各做一次，下面的上限以單一語言計。
 
 ---
 
@@ -11,7 +11,7 @@
 **一位全新 subagent、最多一輪**，一次抓四個維度：前 60 秒留存力、唸稿感與 AI 腔、沒交代的術語或斷點、聽完帶走的洞見。
 
 ### 做法
-- 只貼 `zh.json`（或 `en.json`）每段的 `[id] text`，**不要貼 `style`、`beat`、`role`**，它只該看到聽眾會聽到的東西。
+- 只貼 `zh.json`（或 `en.json`）每段的 `[id] text`，**不要貼 `beat`、`role`**，它只該看到聽眾會聽到的東西。
 - **讀者人設：**
   - 中文：`你是一位對 AI 有好奇心的聰明上班族（或剛接觸 AI 的工程師朋友），平常會用 ChatGPT 等工具，但沒讀過這篇論文，現在正戴著耳機邊通勤邊聽這集 Podcast。`
   - 英文：`You are a curious tech-savvy commuter who uses AI tools like ChatGPT regularly, but you haven't read this paper and you're listening on headphones without visuals.`

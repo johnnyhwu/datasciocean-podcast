@@ -14,3 +14,6 @@ feed/*/
 
 # 平台後台匯出的 CSV 原檔(只有整理後的快照進版控)
 metrics/**/*.csv
+
+# Johnny 的原音(聲音複製參考檔)。repo 是公開的,絕不進版控;做法同 .env,軟連結主 clone 那份
+assets/voice/*.wav

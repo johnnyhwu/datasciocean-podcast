@@ -1,6 +1,6 @@
 """逐字稿 <lang>.json 的結構檢查 —— 在合成之前擋下問題,對應 AGENTS.md 設計原則「fail fast」。
 
-合成一集要 30 分鐘,所以所有能靠讀稿子發現的問題都必須在這一步攔下來。
+合成一集要一小時以上,所以所有能靠讀稿子發現的問題都必須在這一步攔下來。
 
 語言由稿子自動判斷。中英文的字元密度差約 2.8 倍(英文一個音節平均 3 個字母
 以上),所以長度、語速、重複句偵測的門檻都要各有一套,不能共用。
@@ -13,23 +13,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from verify import detect_lang   # 語言判準只有一份,避免兩支腳本各判各的
-from brand import NAME_HINT, ship_rate
+from brand import ship_rate
 
 ROLES = {"hook", "identity", "promise", "signpost", "context", "mechanism",
          "analogy", "evidence", "turn", "recap", "critique", "opinion",
          "payoff", "outro"}
 BODY = {"context", "mechanism", "evidence", "analogy"}
 
-# Gemini TTS 的成本幾乎完全由輸出音訊長度決定(見 reference/GEMINI-TTS.md),
-# 跟輸入字元數無關。直連 Gemini 的音訊輸出 US$9/百萬 token,每秒約 25 token
-# → 約 US$0.0135/分鐘,取整估 0.015(未對帳)。
-# **2027-01-01 起費率可能調整(據稱加倍)**:屆時以 Google AI Studio 帳單為準,
-# 確認後只改這裡,文件都指向這個常數。
-COST_PER_MIN = 0.015
-
-# Gemini 實測:提示相對正文太長會穩定回 502 空音訊。
-# 45 字提示配 24 字正文必掛,配 32 字正文正常。留 2.0 倍的安全邊際。
-MIN_TEXT_RATIO = 2.0
+# 本機合成免費,只估時間。SYNTH_RATIO 是「抽一軌含評分」所花時間對音訊長度的倍數,
+# 整段乘上 tts.py 的抽軌數。GPU 或記憶體同時被別的工作占用時會慢好幾倍。
+SYNTH_RATIO = 0.9
+CANDIDATES = 3       # tts.py 的預設值;不 import tts,免得驗證稿子要載入音訊套件
 
 # 各語言的門檻。cpm 是每分鐘字元數,只用來估算集數長度;
 # short/stdev 是「節奏夠不夠參差」的下限;overlap 是相鄰段重複句的判定長度。
@@ -133,20 +127,6 @@ def check(items, lang):
         else:
             run, chain = 0, []
 
-    # --- 提示 / 正文比例 ---
-    thin = []
-    for x in items:
-        st = len(x.get("style", ""))
-        tx = len(x["text"])
-        if st and tx < st * MIN_TEXT_RATIO:
-            thin.append(x["id"])
-
-    if thin:
-        warns.append(f"{len(thin)} 段正文短於提示的 {MIN_TEXT_RATIO} 倍,"
-                     f"Gemini 可能回空音訊 —— tts.py 會自動降級提示因應,"
-                     f"通常不用處理:{', '.join(thin[:6])}"
-                     + (" ..." if len(thin) > 6 else ""))
-
     # 開場四段是固定結構:hook -> identity -> promise -> roadmap。
     # b02 / b03 很容易在改稿時被吃掉,而它們正是「要不要投資 30 分鐘」
     # 這個決定的依據,所以列為硬性錯誤。
@@ -154,13 +134,6 @@ def check(items, lang):
     if opening != ["hook", "identity", "promise", "signpost"]:
         errs.append(f"開場四段的 role 應為 hook/identity/promise/signpost,"
                     f"實際是 {'/'.join(str(r) for r in opening)}")
-
-    # 節目名念法(見 brand.NAME_HINT):不帶提示的話複製聲音會把節目名念糊。
-    if lang in NAME_HINT:
-        for x in items:
-            if x.get("role") == "identity" and "DataSci Ocean" in x["text"] \
-                    and NAME_HINT[lang] not in (x.get("style") or ""):
-                errs.append(f"{x['id']} 念到節目名,style 後面要接:{NAME_HINT[lang]}")
 
     # 章節標記給 show notes 的時間戳用。標在 signpost 上,聽眾看得懂的說法,
     # 不要用 beat 欄位那種內部描述(「路標 — 第一站」對聽眾沒有意義)。
@@ -198,8 +171,6 @@ def check(items, lang):
         warns.append(f"短 beat(<{cfg['short']} 字元)少於 3 個,節奏會太平均")
     if len(L) > 1 and statistics.stdev(L) < cfg["stdev"]:
         warns.append(f"beat 長度標準差 {statistics.stdev(L):.0f} < {cfg['stdev']},長度太均勻")
-    if len(set(x.get("style", "") for x in items)) < 5:
-        warns.append("語氣提示種類太少,整集會聽起來很平")
 
     return errs, warns, c, L, cfg
 
@@ -242,9 +213,10 @@ def main():
     lo, hi = cfg["cpm"]
     rate = ship_rate(lang, p.resolve().parent.name)
     m_lo, m_hi = tot / hi, tot / lo          # TTS 原速的人聲分鐘數
+    k = SYNTH_RATIO * CANDIDATES
     print(f"{p.name}[{lang}]:{len(items)} beats,{tot} 字元,"
           f"交付約 {m_lo/rate:.0f}-{m_hi/rate:.0f} 分鐘({rate}x),"
-          f"合成約 US${m_lo*COST_PER_MIN:.1f}-{m_hi*COST_PER_MIN:.1f}")
+          f"本機合成免費,約需 {m_lo*k:.0f}-{m_hi*k:.0f} 分鐘")
     print(f"長度 平均{statistics.mean(L):.0f} 標準差{statistics.stdev(L):.0f} "
           f"最短{min(L)} 最長{max(L)}")
     print("role:", dict(c))
