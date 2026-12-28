@@ -19,7 +19,7 @@ from pathlib import Path
 
 STT_MODEL = "openai/whisper-large-v3-turbo"
 
-# 正常語速區間(字元/秒)與失控下限。中文 Gemini 實測落在 4.5-6.5;
+# 正常語速區間(字元/秒)與失控下限。中文實測落在 4.5-6.5;
 # 英文因為字元密度低得多(一個音節平均 3 個字母以上),整組門檻要放大約 2.8 倍,
 # 對應每分鐘 140-200 字的正常口說速度。
 SPEED = {"zh": {"low": 4.0, "high": 9.5, "runaway": 3.5},
@@ -46,7 +46,8 @@ def _to_trad(s: str) -> str:
     if _CC is None:
         from opencc import OpenCC
         _CC = OpenCC("s2twp")
-    return _CC.convert(s)
+    # 「账」會被轉成「賬」,稿子一律寫「帳」:五個字的短段會因此從 1.000 掉到 0.750
+    return _CC.convert(s).replace("賬", "帳")
 
 
 _NUM_ZH = {"零": "0", "一": "1", "二": "2", "兩": "2", "三": "3", "四": "4",

@@ -1,6 +1,6 @@
 ---
 name: podcast
-description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，預設只出中文版，英文版要使用者明講才做。使用者說「我想把 XXX 文章轉成 podcast」「做一集 XXX」「做個英文版」時使用。涵蓋更新與深讀文章、設計敘事弧線與寫逐字稿 JSON、結構驗證與雙維度冷讀、Gemini TTS 合成、Whisper 回轉驗證、純 numpy 混音與 -19 LUFS 正規化、輸出交付檔與 show notes，以及公開前的發布 dry-run。
+description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，預設只出中文版，英文版要使用者明講才做。使用者說「我想把 XXX 文章轉成 podcast」「做一集 XXX」「做個英文版」時使用。涵蓋更新與深讀文章、設計敘事弧線與寫逐字稿 JSON、結構驗證與雙維度冷讀、本機 VoxCPM2 合成、Whisper 回轉驗證、純 numpy 混音與 -19 LUFS 正規化、輸出交付檔與 show notes，以及公開前的發布 dry-run。
 ---
 
 # 製作一集 DataSci Ocean Podcast
@@ -18,14 +18,14 @@ out/<slug>/zh/     音檔、報告、SHOWNOTES.md                不進版控
 
 ## 工作模式：預設一路做完
 
-**從頭做到步驟 10 才停下來交付總結。** 冷讀與 `validate.py` 通過後直接合成，不停等報價。使用者明講「逐步確認」「逐字稿先給我看」時，才切回逐步模式。
+**從頭做到步驟 10 才停下來交付總結。** 冷讀與 `validate.py` 通過後直接合成。使用者明講「逐步確認」「逐字稿先給我看」時，才切回逐步模式。
 一路做完不代表跳過 gate：`validate.py` 的 `✗`、冷讀共通卡點、`verify.py` 的異常都必須處理乾淨。步驟 7 表中寫「請使用者耳聽」的項目不擋流程，列進交付總結即可。
 
 ---
 
 ## 步驟 1：更新並深讀部落格文章
 
-每一集開工前先拉最新版 submodule（worktree 與 `.env` 軟連結照 `AGENTS.md`「開工與收工」）：
+每一集開工前先拉最新版 submodule（worktree 與參考音軟連結照 `AGENTS.md`「開工與收工」）：
 
 ```bash
 git submodule update --init --remote blog
@@ -52,7 +52,7 @@ git submodule update --init --remote blog
 - `NORMALIZATION.md`（逐字稿正規化規則）
 - `SHOWNOTES.md` 的「章節標題」一節（`chapter` 在寫稿時就要標）
 
-其餘到了該步驟再讀：`COLD-READ.md` 與 `SHOWNOTES.md` 全文（步驟 5.5、5.6）、`GEMINI-TTS.md`（合成異常或額度用完時）。
+其餘到了該步驟再讀：`COLD-READ.md` 與 `SHOWNOTES.md` 全文（步驟 5.5、5.6）、`VOXCPM2-TTS.md`（合成異常時）。
 
 **先畫藍圖與字數預算，絕不照文章標題平鋪直敘！** 在動筆寫 `zh.json` 前，先確定這五件事：
 1. **目標時長與字數預算（避免初稿偏短或灌水）：**
@@ -74,7 +74,6 @@ JSON 陣列格式：
     "id": "b00_hook",
     "role": "hook",
     "beat": "簡短說明這段的作用",
-    "style": "<骨幹句>。<情境語氣>",
     "text": "<逐字稿>",
     "chapter": "<選填，整集標 3–5 個在主要轉折/signpost 段，00:00 開場章自動補，寫法見 SHOWNOTES.md>"
   }
@@ -90,8 +89,6 @@ JSON 陣列格式：
 | `b02_promise` | `promise` | 15–20 秒 | 聽完會打破什麼直覺、帶走哪 2–3 個真收穫，不套固定句型。 |
 | `b03_roadmap` | `signpost` | 10–15 秒 | 2–3 句大弧線加一句安心感，**絕不報 6–7 站流水帳**。 |
 
-**中文稿 `b01_identity` 的 `style` 尾端必須接上 `brand.NAME_HINT` 的原句**（在 `pipeline/brand.py`，直接複製）。沒有它，複製聲音會把節目名念糊；`validate.py` 會擋。
-
 ### 篇幅與節奏
 
 - **長度跟著素材走：** 寧願把洞見講透也不要湊時間灌水。
@@ -99,32 +96,9 @@ JSON 陣列格式：
 - **口語自然度與嵌入式白話：** 像在咖啡廳跟聰明朋友深聊。短句優先、長短交錯；遇到專有名詞用**嵌入式白話**自然帶過，**封殺「先交代一個詞：XXX」**這類課堂說教句型（完整清單見 `NARRATION.md` 第三節）。
 - **⚠️ 插完路標必查相鄰重複：** 把每個 `signpost` 結尾和下一段開頭連起來唸一遍，修掉字面重複與**換句話說的跳針**。
 
-### `style` 風格提示（固定骨幹 + 短語氣尾巴）
+### 語氣寫在句子裡
 
-這一節是 `style` 寫法的唯一規則；為什麼這樣規定見 `GEMINI-TTS.md` 第二節。
-
-- **第一句必須是固定骨幹**，`tts.py` 靠第一個句號切出它來做提示降級；**提示語言必須與正文一致**，否則降級時口音會跑掉。
-  - 中文骨幹（32 字）：`請用台灣人的口音說話，像台北的科技 podcast 主持人那樣。`
-  - 英文骨幹：`Speak in a neutral American accent, like the host of a tech podcast.`
-- **第二句是語氣尾巴**，以下表為基準，**依該段真實情緒微調**（例如「語氣加快，帶點挖到寶的興奮」），不要整集同 role 全部一字不差。
-- **長度：** 中文尾巴最多 17 字，整條不超過 50 字（`b01_identity` 因為接 `NAME_HINT`，是唯一例外）。英文尾巴維持下表的長度，不要再加長。
-
-| role | 中文基準語氣（13–15 字） | 英文基準語氣 |
-|---|---|---|
-| `hook` | 語氣好奇帶驚訝，像丟個謎題。 | Sound curious and intrigued, pitching a puzzle. |
-| `identity` | 語氣親切俐落，像跟朋友打招呼。 | Sound warm and crisp, greeting a friend. |
-| `promise` | 語氣有精神，像說這集很值得。 | Sound upbeat and confident, telling a friend why to stay. |
-| `signpost` | 語氣俐落輕快，自然轉下個話題。 | Sound crisp and brisk, pivoting to the next beat. |
-| `context` | 語氣平穩自然，順順鋪開背景。 | Sound steady and conversational, setting the scene. |
-| `mechanism` | 語氣耐心清楚，邊比劃邊拆解。 | Sound clear and engaged, explaining how it works. |
-| `analogy` | 語氣輕鬆生動，打個生活比方。 | Sound relaxed and vivid, giving an everyday comparison. |
-| `evidence` | 語氣篤定乾脆，就事論事報數。 | Sound grounded and matter-of-fact, stating the numbers. |
-| `turn` | 語氣帶點驚訝好笑，揭曉反轉。 | Sound surprised and amused, revealing a twist. |
-| `recap` | 語氣沉穩收斂，俐落收攏重點。 | Sound calm and grounded, pulling the thread together. |
-| `critique` | 語氣存疑犀利，點出隱藏破綻。 | Sound skeptical and sharp, spotting a flaw. |
-| `opinion` | 語氣坦率真誠，講自己的真心話。 | Sound candid and genuine, sharing what you think. |
-| `payoff` | 語氣篤定放慢，把答案講透。 | Sound certain and resonant, landing the core answer. |
-| `outro` | 語氣溫暖從容，留點餘韻收尾。 | Sound warm and unhurried, wrapping up with resonance. |
+合成引擎不吃語氣提示，**不要寫 `style` 欄位**。情緒靠正文帶：驚訝用反問與短句，放慢用句號斷開，俐落就刪贅字。每段 `role` 該有的情緒，要從字面就讀得出來。
 
 ---
 
@@ -140,16 +114,15 @@ JSON 陣列格式：
 uv run python pipeline/validate.py episodes/<slug>/zh.json
 ```
 
-語言自動判斷；第一行會印出估算長度與**預估合成成本**（交付總結要用）。集數命名也在這裡檢查，`meta.json` 還沒寫時只提醒。
+語言自動判斷；第一行會印出估算長度與**預估合成時間**。集數命名也在這裡檢查，`meta.json` 還沒寫時只提醒。
 - 所有 `✗` 必修，但**用有張力的內容修**（補反問、轉折或生活畫面），絕不用空洞的「小結一下」湊數。
 - 檢查中文稿兩條 `⚠`：「英文術語首次出現」（確認已嵌入式白話、通俗或刪掉）與「單段數字超過 3 個」（只留必記數字）。
-- 「正文短於提示」的 `⚠` 通常可放行（`tts.py` 會自動降級）。
 
 ---
 
 ## 步驟 5.5 與 5.6：合成前雙維度冷讀（每個語言）
 
-**一定要在花 TTS 的錢之前完成。** 做法、prompt 範本、輪數上限與判讀方式都照 `reference/COLD-READ.md`。使用者說「做一集」即授權派冷讀用的 subagent（除非他明講「不要冷讀」）。
+**一定要在合成之前完成。** 做法、prompt 範本、輪數上限與判讀方式都照 `reference/COLD-READ.md`。使用者說「做一集」即授權派冷讀用的 subagent（除非他明講「不要冷讀」）。
 
 1. **步驟 5.5：逐字稿聽覺冷讀**（`COLD-READ.md` 第一節）。修完重跑 `validate.py`。
 2. **步驟 5.6：Show Notes 文案與冷讀。** 先依 `reference/SHOWNOTES.md` 寫好 `episodes/<slug>/meta.json`，再照 `COLD-READ.md` 第二節冷讀。抓到期待落差時，**回頭一起修稿子**（特別是 hook、payoff 與收尾），修完重跑 `validate.py`。
@@ -158,22 +131,22 @@ uv run python pipeline/validate.py episodes/<slug>/zh.json
 
 ---
 
-## 步驟 6：Gemini TTS 合成（每個語言各跑一次）
+## 步驟 6：本機 TTS 合成（每個語言各跑一次）
 
-先靜默確認金鑰存在（exit 0 才繼續；失敗多半是 `.env` 還沒軟連結），再**放背景執行**：
+確認參考音存在（失敗就是還沒軟連結，照 `AGENTS.md`「開工與收工」），再**放背景執行**：
 ```bash
-grep -q '^GEMINI_API_KEY=.' .env
+test -e assets/voice/reference1.wav
 mkdir -p out/<slug>
 uv run python pipeline/tts.py episodes/<slug>/zh.json out/<slug>/zh > out/<slug>/tts_zh.log 2>&1
 ```
 
-- 模型與音色用 `tts.py` 的預設值，**不要帶 `--model` 或 `--voice`**。
-- **耗時：** 一集約 15–40 分鐘，等系統通知完成，不要寫輪詢迴圈。需要看進度時，約每 15 分鐘用唯讀指令查一次：
+- 參數用 `tts.py` 的預設值（每段抽 3 軌自動挑最好的），不要自己帶。
+- **需要 Metal GPU，而且一次只跑一個合成**（先確認沒有其他 session 在合成，例如 video repo）。
+- **耗時：** 照 `validate.py` 印的估計，一集約一小時。等系統通知完成，不要寫輪詢迴圈。需要看進度時，約每 15 分鐘用唯讀指令查一次：
   `ls out/<slug>/zh/b*.wav | wc -l; tail -3 out/<slug>/tts_zh.log`
 - **跑完必看 log 結尾：** 出現「⚠ N 段失敗」就要補齊。`assemble.py` 會**默默跳過沒有音檔的段落**，所以 `b*.wav` 的數量必須等於 beat 數。
 - **續跑與重骰只用一種做法：** 刪掉要重骰的 `<id>.wav`（中斷續跑就不用刪），同一個指令加 `--resume` 重跑，只會合成缺的段落。**不要用 `--only`**：它會把 `report.json` 覆寫成只剩那幾段，後面的驗證與混音都會缺段。
-- **重骰上限：** 同一段重骰 3 次仍失敗或仍有同樣問題，就停止重骰，改寫該段文字或縮短 `style`（重跑 `validate.py`）再試；還是不行就停下回報，不要缺段硬混。
-- **額度用完**（log 出現 `spending cap`、`prepayment credits` 或每日限額）：`tts.py` 會自己停下，處理方式見 `reference/GEMINI-TTS.md` 第一節，不要反覆重試。
+- **重骰上限：** 同一段重骰 3 次（每次都重抽 3 軌）仍失敗或仍有同樣問題，就停止重骰，改寫該段文字（重跑 `validate.py`）再試；還是不行就停下回報，不要缺段硬混。
 
 ---
 
@@ -189,8 +162,7 @@ uv run python pipeline/verify.py out/<slug>/zh
 
 | 標記／現象 | 處理方式 |
 |---|---|
-| **提示洩漏**（轉錄出現風格提示文字） | 一定是 TTS 把提示唸出來了，不論位置與語速 → **直接重骰** |
-| **專有名詞沒聽到：DataSci／Ocean**（節目名檢查） | **必處理！** 確認 `b01` 的 `style` 有接 `NAME_HINT`，重骰 |
+| **專有名詞沒聽到：DataSci／Ocean**（節目名檢查） | **必處理！** 直接重骰；到重骰上限仍念糊就請使用者耳聽 |
 | **STT差異大**（相似度 < 0.90） | 只是提醒，沒有單獨的處理方式 → 看 `diffs` 與 `transcribed`，對應到本表其他列 |
 | **疑似漏唸**（轉錄比稿子短 ≥10%） | 正常 ≥96%，低於 90% 幾乎必是跳句 → **直接重骰** |
 | **失控**（語速低於下限） | 音檔遠長於文字，多半掛了長靜音或幻聽 → **直接重骰，不用問使用者** |
@@ -225,7 +197,7 @@ uv run python pipeline/assemble.py out/<slug>/zh \
 - **不要手動帶 `--rate`：** 交付速度統一由 `brand.py` 的 `SHIP_RATE`（或 `meta.json` 的 `ship_rate`）控制；手動帶非交付倍率只產試聽檔、不寫 `MIX.json`。非 1.0x 時只在混音前對人聲做 WSOLA 變速，音樂維持原速。
 - **轉場次數自動計算：** 約每 9 分鐘一次（下限 2、上限 5），自動挑最均勻的章節點。
 - **成品：** 只有 `out/<slug>/<lang>/<slug>-<lang>.m4a`（上傳用）與 `<slug>-<lang>.wav`（試聽母帶）是成品。
-- **已知正常現象：** 英文版偶爾停在 `-19.05 LUFS` 是保 true peak 天花板優先，不要調高目標；Gemini PCM16 偶有 0.007% 滿刻度樣本，正規化會往下壓，不用重錄。
+- **已知正常現象：** 英文版偶爾停在 `-19.05 LUFS` 是保 true peak 天花板優先，不要調高目標；單段 wav 的峰值接近 0 dBFS，正規化會往下壓，不用重錄。
 
 ---
 
@@ -261,7 +233,7 @@ uv run python pipeline/shownotes.py out/<slug>/zh
 
 1. **最終交付檔：** `.m4a`（上傳用）與 `.wav`（試聽母帶）的**完整絕對路徑**、總長、響度（LUFS 與 true peak）。
 2. **驗證報告：** 通過率、平均相似度、重骰了哪幾段、**還有哪幾段請他用耳朵確認以及原因**。
-3. **估算花費：** 實際合成的音訊分鐘數 × `COST_PER_MIN`（含重骰），提醒到 Google AI Studio 的 billing 頁看實際金額。
+3. **聲紋與耗時：** `report.json` 的 `speaker_sim` 平均與最低的幾段，以及實際合成耗時。
 4. **略過了什麼：** 原文矛盾或疑慮處（節目沒講的點），供決定是否回修部落格。
 5. **冷讀摘要：** 跑了幾個 agent、抓到什麼共通卡點、修了什麼、哪些改動沒有再驗證、哪些詞拿不準是否通俗。
 6. **發布 dry-run 結果**與預定上架時間，並請他決定是否同意發布。

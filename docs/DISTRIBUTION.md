@@ -26,7 +26,7 @@ DataSci Ocean [English]          (en)     <- 英文節目，獨立 feed、獨立
 
 兩邊各自上架、各自累積訂閱，聽眾不會互相看到。這是平台限制，沒有繞路方式。節目名、簡介、網址都在 `brand.SHOW` / `brand.DESCRIPTION`，各語言一份。
 
-**上架名與口播名是分開的（2026-12-27 起）：** `brand.SHOW[lang]["feed_title"]` 只進 RSS 的節目 `title`，可以帶搜尋關鍵字；`brand.SHOW[lang]["name"]` 是口播與驗證名，中文維持 `DataSci Ocean`。逐字稿、`NAME_HINT`、`verify.py` 與既有音檔都跟著口播名，**改上架名不要動到它們，稿子裡也不要念上架名的後綴**。
+**上架名與口播名是分開的（2026-12-27 起）：** `brand.SHOW[lang]["feed_title"]` 只進 RSS 的節目 `title`，可以帶搜尋關鍵字；`brand.SHOW[lang]["name"]` 是口播與驗證名，中文維持 `DataSci Ocean`。逐字稿、`verify.py` 與既有音檔都跟著口播名，**改上架名不要動到它們，稿子裡也不要念上架名的後綴**。
 
 ---
 
