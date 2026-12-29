@@ -8,8 +8,14 @@
 標記多半從開場四段之後才開始,`build_chapters` 會自動補上開場章。
 不通過章節檢查(`check_chapters`)就不產出檔案,舊的 SHOWNOTES.md 也不會被動到。
 
+同時寫 `chapters.json`(Podcasting 2.0 JSON Chapters 1.2.0)。**SHOWNOTES.md 的文字章節
+是唯一來源**,chapters.json 與 RSS 的 psc:chapters 都由它解析而來,所以都是整數秒;
+`check_chapter_sync` 逐章核對三份完全相同(publish_rss.py 發布前會跑)。
+
 用法:uv run python pipeline/shownotes.py out/<slug>/<lang>
      uv run python pipeline/shownotes.py --check out/<slug>/<lang>   # 只檢查既有檔案,不寫入
+     uv run python pipeline/shownotes.py --chapters-only out/<slug>/<lang>
+         # 由既有的 SHOWNOTES.md 補產 chapters.json,不動 SHOWNOTES.md(已發布的集數用)
 """
 import json
 import re
@@ -209,19 +215,34 @@ def build_chapters(rows, marks, title):
     return [(0.0, opening_title(title))] + chapters
 
 
-def check_chapters(md: str, lang: str) -> list:
-    """檢查 SHOWNOTES.md 的章節區塊,回傳錯誤清單。查的是最後的文字而不是
-    中間資料,所以手改過或舊版產生的檔案也擋得到(publish_rss.py 也用這支)。"""
+def chapter_lines(md: str, lang: str):
+    """SHOWNOTES.md 章節區塊的非空行;沒有區塊回傳 None。"""
     lines = md.splitlines()
     head = f"**{CHAPTER_HEAD[lang]}**"
     if head not in lines:
-        return [f"找不到「{head}」區塊"]
+        return None
     body = []
     for ln in lines[lines.index(head) + 1:]:
         if ln.startswith("**"):
             break
         if ln.strip():
             body.append(ln)
+    return body
+
+
+def stamp_secs(stamp: str) -> int:
+    t = 0
+    for part in stamp.split(":"):
+        t = t * 60 + int(part)
+    return t
+
+
+def check_chapters(md: str, lang: str) -> list:
+    """檢查 SHOWNOTES.md 的章節區塊,回傳錯誤清單。查的是最後的文字而不是
+    中間資料,所以手改過或舊版產生的檔案也擋得到(publish_rss.py 也用這支)。"""
+    body = chapter_lines(md, lang)
+    if body is None:
+        return [f"找不到「**{CHAPTER_HEAD[lang]}**」區塊"]
 
     errs, secs = [], []
     for ln in body:
@@ -231,10 +252,7 @@ def check_chapters(md: str, lang: str) -> list:
             continue
         if STAMP.search(m.group(2)):
             errs.append(f"同一行有兩個時間戳,每章要獨立一行:{ln!r}")
-        t = 0
-        for part in m.group(1).split(":"):
-            t = t * 60 + int(part)
-        secs.append(t)
+        secs.append(stamp_secs(m.group(1)))
     if body and not re.match(r"- (?:00:)?00:00 ", body[0]):
         errs.append(f"第一章必須從 00:00 開始,讀到:{body[0]!r}")
     if len(body) < MIN_CHAPTERS:
@@ -243,6 +261,59 @@ def check_chapters(md: str, lang: str) -> list:
     if any(b <= a for a, b in zip(secs, secs[1:])):
         errs.append("章節時間沒有嚴格遞增")
     return errs
+
+
+def parse_chapters(md: str, lang: str) -> list:
+    """通過 check_chapters 的 SHOWNOTES.md -> [(整數秒, 標題)]。"""
+    hits = [CHAPTER_LINE.fullmatch(ln) for ln in chapter_lines(md, lang)]
+    return [(stamp_secs(m.group(1)), m.group(2)) for m in hits]
+
+
+def chapters_json(chapters) -> dict:
+    """Podcasting 2.0 JSON Chapters 1.2.0。"""
+    return {"version": "1.2.0",
+            "chapters": [{"startTime": t, "title": name} for t, name in chapters]}
+
+
+def check_chapter_sync(md: str, data: dict, lang: str, psc=None) -> list:
+    """文字章節、chapters.json、psc:chapters 的時間與標題要完全相同,回傳錯誤清單。
+
+    data 是 chapters.json 的內容;psc 是從 RSS 讀回來的 [(start 字串, 標題)],
+    None 代表還沒有 RSS,只核對前兩份。比到毫秒,沒有容許誤差。
+    """
+    errs = check_chapters(md, lang)
+    if errs:
+        return errs
+    want = [(t * 1000, name) for t, name in parse_chapters(md, lang)]
+    if not isinstance(data, dict) or data.get("version") != "1.2.0":
+        errs.append('chapters.json 的 version 不是 "1.2.0"')
+    got = {}
+    try:
+        got["chapters.json"] = [(c["startTime"] * 1000, c["title"]) for c in data["chapters"]]
+    except (KeyError, TypeError):
+        errs.append("chapters.json 缺 chapters,或某一章缺 startTime / title")
+    if psc is not None:
+        rows = []
+        for start, name in psc:
+            m = re.fullmatch(r"(\d{2}:[0-5]\d:[0-5]\d)\.(\d{3})", start or "")
+            if not m:
+                errs.append(f"psc:chapter start 要是 HH:MM:SS.mmm,讀到 {start!r}")
+            rows.append((stamp_secs(m.group(1)) * 1000 + int(m.group(2)) if m else None, name))
+        got["psc:chapters"] = rows
+    for src, rows in got.items():
+        if len(rows) != len(want):
+            errs.append(f"{src} 有 {len(rows)} 章,SHOWNOTES.md 有 {len(want)} 章")
+        for i, (a, b) in enumerate(zip(want, rows), 1):
+            if a != b:
+                errs.append(f"{src} 第 {i} 章和 SHOWNOTES.md 不同:{b} ≠ {a}(毫秒, 標題)")
+    return errs
+
+
+def write_chapters_json(out_dir: Path, md: str, lang: str) -> Path:
+    data = chapters_json(parse_chapters(md, lang))
+    dst = out_dir / "chapters.json"
+    dst.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    return dst
 
 
 def report_chapters(chapters):
@@ -263,24 +334,35 @@ def check_file(path: Path):
     lang = path.parent.name
     if lang not in SHOW:
         raise SystemExit(f"目錄最後一層要是語言(zh/en),讀到「{lang}」")
-    errs = check_chapters(path.read_text(), lang)
+    md, js = path.read_text(), path.parent / "chapters.json"
+    errs = (check_chapter_sync(md, json.loads(js.read_text()), lang) if js.exists()
+            else check_chapters(md, lang))
     if errs:
         raise SystemExit("\n".join(f"✗ {e}" for e in errs))
-    print(f"✓ 章節檢查通過:{path}")
+    print(f"✓ 章節檢查通過:{path}" + ("(與 chapters.json 一致)" if js.exists()
+                                  else "(沒有 chapters.json,未核對)"))
 
 
 def main():
     args = sys.argv[1:]
-    check = "--check" in args
-    args = [a for a in args if a != "--check"]
-    if len(args) != 1 or args[0].startswith("-"):
-        raise SystemExit("用法:shownotes.py [--check] out/<slug>/<lang>")
+    check, chapters_only = "--check" in args, "--chapters-only" in args
+    args = [a for a in args if a not in ("--check", "--chapters-only")]
+    if len(args) != 1 or args[0].startswith("-") or (check and chapters_only):
+        raise SystemExit("用法:shownotes.py [--check | --chapters-only] out/<slug>/<lang>")
     out_dir = Path(args[0]).resolve()
     if check:
         return check_file(out_dir)
     lang, slug = out_dir.name, out_dir.parent.name
     if lang not in SHOW:
         raise SystemExit(f"目錄最後一層要是語言(zh/en),讀到「{lang}」")
+
+    if chapters_only:
+        md = (out_dir / "SHOWNOTES.md").read_text()
+        errs = check_chapters(md, lang)
+        if errs:
+            raise SystemExit("\n".join(f"✗ {e}" for e in errs))
+        print(f"-> {write_chapters_json(out_dir, md, lang)}")
+        return
 
     ep_dir = Path(__file__).parent.parent / "episodes" / slug
     rows = json.loads((ep_dir / f"{lang}.json").read_text())
@@ -309,6 +391,7 @@ def main():
         raise SystemExit("\n".join(f"✗ {e}" for e in errs))
     dst = out_dir / "SHOWNOTES.md"
     dst.write_text(md)
+    js = write_chapters_json(out_dir, md, lang)
 
     print(f"{slug}/{lang}  第 {meta['number']} 集  {hhmmss(total)}  "
           f"{len(chapters)} 章")
@@ -317,7 +400,7 @@ def main():
     report_chapters(chapters)
     print(f"  00:00 開場章:{chapters[0][1]}")
     print(f"  ✓ 原文連結 {url}")
-    print(f"-> {dst}")
+    print(f"-> {dst}\n-> {js}")
 
 
 if __name__ == "__main__":

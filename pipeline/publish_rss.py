@@ -10,6 +10,10 @@
   只放 `pubDate <= 現在` 的集數(Spotify 有時會無視未來日期直接公開);
   排程中的集數只寫進發布 repo 的 `<lang>/episodes.json`,由那邊的 GitHub Actions
   (`publish-due.yml`,每週六台北 08:37 起每 30 分鐘)時間到了再編進 feed。
+- **逐字稿與章節檔**(`transcript.py`、`shownotes.py` 產在 `out/`)跟 feed.xml 放同一個
+  Pages repo:`<lang>/transcripts/`、`<lang>/chapters/`。不放 Release,因為 Release 一律回
+  `application/octet-stream` 附件、沒有 CORS 標頭,網頁播放器讀不到;放 Pages 也能和
+  feed.xml 同一個 commit 上線,不會連到不存在的檔案。新集數必備;舊集數有檔案才輸出標籤。
 - `feed/state.json`(進版控)是「已經上傳/排定了什麼」的唯一紀錄:guid、pubDate、
   發布時的標題、Release tag、音檔大小與長度、`uploaded`。**guid 一經發布永不改。**
 - 渲染與驗證在 `feed_render.py`(純標準庫),--confirm 時原封不動複製到發布 repo
@@ -50,7 +54,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).parent))
 from brand import DESCRIPTION, SHOW              # 節目層級字串只有一份
-from shownotes import append_utm, check_chapters # UTM(根目錄契約 6)與章節規則只有一份
+from shownotes import append_utm, check_chapter_sync, check_chapters, parse_chapters
+import transcript                                # 逐字稿檔名與檢查只有一份
 import feed_render                               # 渲染與驗證只有一份(兩個 repo 共用)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -102,6 +107,57 @@ def meta(slug: str) -> dict:
 
 def audio_path(out_dir: Path, slug: str, lang: str) -> Path:
     return out_dir / slug / lang / f"{slug}-{lang}.m4a"
+
+
+def text_assets(out_dir: Path, slug: str, lang: str) -> dict:
+    """逐字稿與章節檔:{發布 repo 內的相對路徑: 本機檔案}。"""
+    d = out_dir / slug / lang
+    vtt, txt = transcript.paths(d)
+    return {f"{lang}/transcripts/{vtt.name}": vtt,
+            f"{lang}/transcripts/{txt.name}": txt,
+            f"{lang}/chapters/{slug}-{lang}.json": d / "chapters.json"}
+
+
+def attach_text_assets(e: dict, out_dir: Path, slug: str, lang: str, base: str, md: str,
+                       required: bool):
+    """檢查逐字稿與章節檔,把網址與章節放進 e["_episode"]。
+
+    新集數(required)與線上已經有的集數(state 的 text_assets)缺檔就擋下:
+    後者若默默略過,線上的標籤會消失。其餘舊集數三個檔都沒有就不輸出標籤。
+    """
+    files = text_assets(out_dir, slug, lang)
+    lost = [str(p) for p in files.values() if not p.exists()]
+    if len(lost) == len(files) and not required and not e.get("text_assets"):
+        return
+    if lost:
+        raise SystemExit(f"✗ {slug}:缺逐字稿或章節檔,先跑 transcript.py 與 shownotes.py"
+                         f"(已發布的集數用 shownotes.py --chapters-only)\n  " + "\n  ".join(lost))
+    vtt, txt, js = files.values()
+    errs = transcript.check(vtt.read_text(), txt.read_text(), e["duration_s"])
+    errs += check_chapter_sync(md, json.loads(js.read_text()), lang)
+    if errs:
+        raise SystemExit(f"✗ {slug}:逐字稿或章節檔不合格\n  " + "\n  ".join(errs))
+    vtt_url, _, js_url = (f"{base}/{rel}" for rel in files)
+    e["text_assets"] = True
+    e["_files"] = files
+    e["_episode"].update(
+        transcript_url=vtt_url, chapters_url=js_url,
+        chapters=[{"start": t, "title": name} for t, name in parse_chapters(md, lang)])
+
+
+def check_feed_chapters(xml: bytes, items: list, lang: str) -> list:
+    """從渲染好的 RSS 讀回 psc:chapters,和 SHOWNOTES.md、chapters.json 三方核對。"""
+    ns = feed_render.NS
+    by_guid = {it.findtext("guid"): it for it in ET.fromstring(xml).iter("item")}
+    errs = []
+    for slug, e in items:
+        if "_files" not in e:
+            continue
+        psc = [(c.get("start"), c.get("title"))
+               for c in by_guid[e["guid"]].findall("psc:chapters/psc:chapter", ns)]
+        data = json.loads(e["_files"][f"{lang}/chapters/{slug}-{lang}.json"].read_text())
+        errs += [f"{slug}:{x}" for x in check_chapter_sync(e["_md"], data, lang, psc)]
+    return errs
 
 
 def release_tag(slug: str, lang: str) -> str:
@@ -341,8 +397,9 @@ def build_episodes(state, lang, out_dir, base, repo, add, pub_override, now):
         sn = out_dir / slug / lang / "SHOWNOTES.md"
         if not sn.exists():
             raise SystemExit(f"✗ {slug}:找不到 {sn},先跑 shownotes.py")
+        md = e["_md"] = sn.read_text()
         if slug not in eps:              # 只擋新集數;已發布的舊集數早於這條規則
-            bad = check_chapters(sn.read_text(), lang)
+            bad = check_chapters(md, lang)
             if bad:
                 raise SystemExit(f"✗ {slug}:{sn} 章節不合格,重跑 shownotes.py\n  "
                                  + "\n  ".join(bad))
@@ -350,7 +407,7 @@ def build_episodes(state, lang, out_dir, base, repo, add, pub_override, now):
             "slug": slug,
             "guid": e["guid"],
             "title": e["title"],
-            "description_html": shownotes_html(sn.read_text(), slug, lang),
+            "description_html": shownotes_html(md, slug, lang),
             "link": append_utm(SHOW[lang]["post"].format(
                 category=m.get("category", "paper-intro"), article=m["article"]),
                 source="podcast", medium="shownotes", campaign=slug,
@@ -363,6 +420,7 @@ def build_episodes(state, lang, out_dir, base, repo, add, pub_override, now):
             "duration": hms(e["duration_s"]),
             "episode": m["number"],
         }
+        attach_text_assets(e, out_dir, slug, lang, base, md, required=slug not in eps)
         items.append((slug, e))
     items.sort(key=lambda x: parsedate_to_datetime(x[1]["pub_date"]))
     return items
@@ -410,7 +468,8 @@ def verify_releases(repo, items) -> list:
     return errs
 
 
-def push_feed_repo(repo, lang, base, checkout: Path, channel, episodes, xml, message):
+def push_feed_repo(repo, lang, base, checkout: Path, channel, episodes, xml, files, message):
+    """files:逐字稿與章節檔 {相對路徑: 本機檔案},和 feed.xml 同一個 commit 推送。"""
     if not (checkout / ".git").exists():
         checkout.parent.mkdir(parents=True, exist_ok=True)
         run(["gh", "repo", "clone", repo, str(checkout)])
@@ -420,6 +479,9 @@ def push_feed_repo(repo, lang, base, checkout: Path, channel, episodes, xml, mes
     (d / "channel.json").write_text(json.dumps(channel, ensure_ascii=False, indent=2) + "\n")
     (d / "episodes.json").write_text(json.dumps(episodes, ensure_ascii=False, indent=2) + "\n")
     (d / "feed.xml").write_bytes(xml)
+    for rel, src in files.items():
+        (checkout / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, checkout / rel)
     shutil.copyfile(COVER, checkout / "cover-3000.jpg")
     (checkout / ".nojekyll").write_text("")
     host = base.split("://", 1)[1].split("/", 1)[0]
@@ -549,6 +611,11 @@ def main():
                 if e.get("pub_date") and parsedate_to_datetime(e["pub_date"]) <= now]
     errs, warns = feed_render.validate(xml, channel["language"], required,
                                        strict_email=a.confirm)
+    # 排程中的集數不在 feed.xml 裡,要等 Actions 編入那天才會被驗證;先用全部集數驗一次
+    full = feed_render.render(channel, episodes)
+    full_errs, _ = feed_render.validate(full, channel["language"], strict_email=a.confirm)
+    errs += [x for x in full_errs if x not in errs]
+    errs += check_feed_chapters(full, items, a.lang)
     if not COVER.exists():
         errs.append(f"找不到封面 {COVER}")
 
@@ -561,8 +628,9 @@ def main():
         anchor = known.get(slug, {}).get("anchor_duration")
         diff = (f"  ⚠ 舊 feed 是 {anchor}"
                 if anchor and abs(hms_to_secs(anchor) - e["duration_s"]) > 2 else "")
+        text = "  逐字稿+章節" if "_files" in e else ""
         print(f"{ep['episode']:>3}{new}{st} {slug:40s} {ep['duration']} {ep['length']:>10,}  "
-              f"{ep['pub_date']}{diff}")
+              f"{ep['pub_date']}{text}{diff}")
     print("  (新 = 這次新增;遷 = 從舊 feed 遷移、尚未上傳;⏳ = 排程中,不在 feed.xml)")
     for w in warns:
         print(f"  ⚠ {w}")
@@ -593,6 +661,7 @@ def main():
 
     checkout = a.feed_checkout or (out_dir / ".feed-repo")
     host = push_feed_repo(a.feed_repo, a.lang, base, checkout, channel, episodes, xml,
+                          {k: v for _, e in items for k, v in e.get("_files", {}).items()},
                           f"feed({a.lang}): {len(due)} live, {len(later)} scheduled"
                           + (f"; upload {', '.join(s.split('-')[0] for s, _ in todo)}" if todo else ""))
     set_pages_domain(a.feed_repo, host)
@@ -600,6 +669,8 @@ def main():
         rec = known.setdefault(slug, {})
         for k in ("guid", "pub_date", "title", "release_tag", "length", "duration_s"):
             rec[k] = e[k]
+        if e.get("text_assets"):
+            rec["text_assets"] = True
         rec["uploaded"] = True
     save_state(state)
     print(f"✓ 已發布。state 已更新:{STATE.relative_to(ROOT)}(記得 commit)")
