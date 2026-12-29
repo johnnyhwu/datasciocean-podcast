@@ -206,6 +206,15 @@
         "length": 22408313,
         "duration_s": 1425.37,
         "uploaded": true
+      },
+      "ep018-demystifying-agent-skills": {
+        "guid": "70c07e32-1ae6-5cdf-b59a-2ff5ef0f082a",
+        "pub_date": "Sat, 16 Jan 2027 09:00:00 +0800",
+        "title": "【Agent Skill】寫給 AI 的說明書，為什麼有時比沒寫還糟？",
+        "release_tag": "ep018-zh",
+        "length": 19191364,
+        "duration_s": 1229.284,
+        "uploaded": true
       }
     },
     "migrated_from": {
