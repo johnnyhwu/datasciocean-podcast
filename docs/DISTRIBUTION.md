@@ -58,6 +58,11 @@ DataSci Ocean [English]          (en)     <- 英文節目，獨立 feed、獨立
 | `itunes:duration` | `HH:MM:SS` |
 | `itunes:episode` | 集數編號，等於目錄 `epNNN` 的數字與 `meta.json` 的 `number` |
 | `itunes:episodeType` | `full` |
+| `podcast:transcript` | WebVTT 逐字稿網址，`type="text/vtt"`、`language` 同節目層級 |
+| `podcast:chapters` | JSON Chapters 1.2.0 網址，`type="application/json+chapters"` |
+| `psc:chapters` | Podlove Simple Chapters，直接寫在 item 裡，`start` 為 `HH:MM:SS.mmm` |
+
+後三個標籤只有備齊逐字稿與章節檔的集數才有（第四節「逐字稿與章節檔」）。
 
 ---
 
@@ -69,6 +74,7 @@ DataSci Ocean [English]          (en)     <- 英文節目，獨立 feed、獨立
 |---|---|---|
 | 音檔 `.m4a` | 公開 repo `johnnyhwu/datasciocean-podcast-feed` 的 **Releases**，每集每語言一個 tag（`ep014-zh`） | `https://github.com/johnnyhwu/datasciocean-podcast-feed/releases/download/ep014-zh/ep014-coding-agents-spend-your-money-zh.m4a` |
 | `feed.xml` | 發布 repo 的 `<lang>/feed.xml`，**只含 `pubDate <= 現在` 的集數**，由 **GitHub Pages**（`main` 分支 `/`）提供 | `https://podcast.datasciocean.com/zh/feed.xml` |
+| 逐字稿、JSON 章節 | 發布 repo 的 `<lang>/transcripts/<slug>-<lang>.vtt`、`.txt` 與 `<lang>/chapters/<slug>-<lang>.json` | `https://podcast.datasciocean.com/zh/transcripts/<slug>-zh.vtt` |
 | 排程清單 | 發布 repo 的 `<lang>/episodes.json`（全部已上傳的集數，含排程中的）＋ `<lang>/channel.json` | — |
 | 排程器 | 發布 repo 的 `.github/workflows/publish-due.yml` ＋ `scripts/build_feed.py`（本 repo `feed_render.py` 的副本） | — |
 | 封面 | 發布 repo 根目錄的 `cover-3000.jpg`（來源：本 repo `thumbnail/`） | `https://podcast.datasciocean.com/cover-3000.jpg` |
@@ -77,10 +83,22 @@ DataSci Ocean [English]          (en)     <- 英文節目，獨立 feed、獨立
 
 - **自訂網域 `podcast.datasciocean.com`（2026-12-12 定案）：** `--confirm` 時會寫入 `CNAME`，並用 `gh api` 設定 Pages custom domain。DNS 在 Cloudflare，是 DNS only 的 `CNAME podcast → johnnyhwu.github.io`（不要開橘雲代理，GitHub 才能續簽 HTTPS 憑證），HTTPS enforce 已開啟。網域可用 `--base-url` 或 `PODCAST_FEED_BASE_URL` 覆寫，發布 repo 可用 `--feed-repo` 或 `PODCAST_FEED_REPO` 覆寫。
 - **⚠️ feed 網址是節目在平台上的身分。** 已經提交給 Spotify 與 Apple，不要再改網址。真的要改，需要舊網址回 301 加上 `<itunes:new-feed-url>`，而 GitHub Pages 做不到逐路徑 301。
-- **`feed/state.json` 是唯一的發布紀錄：** 每集存 `guid`、`pub_date`（RFC 2822 字串）、**發布時的標題**（之後改 `meta.json` 不會改到已發布集數的標題）、`release_tag`、`length`、`duration_s`、`uploaded`。遷移來的集數另外存 `spotify_url`、`anchor_duration`、`anchor_length`。
+- **`feed/state.json` 是唯一的發布紀錄：** 每集存 `guid`、`pub_date`（RFC 2822 字串）、**發布時的標題**（之後改 `meta.json` 不會改到已發布集數的標題）、`release_tag`、`length`、`duration_s`、`uploaded`，有逐字稿與章節檔的另有 `text_assets: true`。遷移來的集數另外存 `spotify_url`、`anchor_duration`、`anchor_length`。
 - **⚠️ 說明欄不會凍結：** 每次發布都從主 clone `out/` 的 `SHOWNOTES.md` 重組所有集數的說明。對已發布的集數重跑 `shownotes.py`，下次 `--confirm` 就會改到線上內容；不是刻意要改就不要重跑。
 - **新集數的 guid** 是 `uuid5(NAMESPACE_URL, "<base>/<lang>/<slug>")`，dry-run 和正式發布算出來一樣；寫進 state 之後就凍結，之後換網域也不會變。
 - **內建驗證**（本 repo 每次跑，Actions 每次也跑）：必填的 RSS／iTunes 標籤、`<language>` 等於 `brand.SHOW`、`enclosure` 是 https 且 length 為正整數、type 是 `audio/x-m4a`、`itunes:duration` 是 `HH:MM:SS`、guid／enclosure／集數不重複、**已到期的 state guid 都原封不動出現在 feed 裡**（遷移保真）、owner email（dry-run 時是警告，`--confirm` 時是錯誤）。`--confirm` 上傳後還會逐一核對每個 Release 資產的檔名與大小，全對才推送 feed。
+
+### 逐字稿與章節檔（POD-P1-1、POD-P1-7）
+
+- **來源：** `transcript.py` 產 `.vtt`、`.txt`，`shownotes.py` 產 `chapters.json`（`SKILL.md` 步驟 9），都在 `out/<slug>/<lang>/`。RSS 只引用 `.vtt`；`.txt` 一併上傳，但沒有標籤指向它。
+- **放 Pages 不放 Release：** Release 一律回 `application/octet-stream` 附件，也沒有 CORS 標頭，網頁播放器讀不到；Pages 有（2026-12-29 實測）。檔案和 `feed.xml` 同一個 commit 推送，所以**排程中集數的逐字稿會比音檔上架早公開**在發布 repo 裡，和已先上傳的音檔一樣，只是 feed 還沒連過去。
+- **章節零誤差：** `SHOWNOTES.md` 的文字章節是唯一來源（整數秒）。每次執行都從渲染好的 RSS 讀回 `psc:chapters`，和 `SHOWNOTES.md`、`chapters.json` 逐章比對時間與標題，任何差異都擋下。
+- **缺檔規則：** 新集數三個檔必備。線上已經有標籤的集數（`text_assets`）缺檔也會擋下，免得標籤默默消失。其餘舊集數三個都沒有就不輸出標籤。
+- **舊集數補產（會改到線上內容，要 Johnny 同意）：** 對主 clone 的 `out/<slug>/<lang>` 跑下面兩行，**下一次 `--confirm` 就會一起上線**。不會動到 `SHOWNOTES.md` 與音檔：
+  ```bash
+  uv run python pipeline/transcript.py <主 clone>/out/<slug>/zh
+  uv run python pipeline/shownotes.py --chapters-only <主 clone>/out/<slug>/zh
+  ```
 
 ### 每週六排程
 

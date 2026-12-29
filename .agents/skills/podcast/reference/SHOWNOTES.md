@@ -1,6 +1,6 @@
 # Show Notes 文案規則
 
-標題、摘要、重點與章節標題的唯一規則來源。文案在**步驟 5.6（合成前）**寫進 `episodes/<slug>/meta.json` 並做冷讀（`COLD-READ.md` 第二節）；**步驟 9（混音後）**才用 `shownotes.py` 產出 `SHOWNOTES.md`。
+標題、摘要、重點與章節標題的唯一規則來源。文案在**步驟 5.6（合成前）**寫進 `episodes/<slug>/meta.json` 並做冷讀（`COLD-READ.md` 第二節）；**步驟 9（混音後）**才用 `shownotes.py` 產出 `SHOWNOTES.md` 與 `chapters.json`。
 
 ---
 

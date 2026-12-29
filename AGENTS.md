@@ -91,7 +91,7 @@
 .claude/skills            symlink -> ../.agents/skills（必保留；.agents 是唯一來源）
 blog/                     部落格原文 submodule（唯讀）
 episodes/<slug>/          meta.json、zh.json、（選用）en.json、（公開後）publish-receipt.json
-out/<slug>/<lang>/        產出（gitignore）：b*.wav、report.json、MIX.json、SHOWNOTES.md、最終 .m4a/.wav
+out/<slug>/<lang>/        產出（gitignore）：b*.wav、report.json、MIX.json、SHOWNOTES.md、chapters.json、逐字稿 .vtt/.txt、最終 .m4a/.wav
 pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
   validate.py             逐字稿結構、節奏與集數命名檢查，並估長度與合成時間
   tts.py                  本機 VoxCPM2 逐段合成（抽多軌，依 Whisper、聲紋、健康度挑軌）
@@ -101,14 +101,15 @@ pipeline/                 音訊與驗證管線（每支檔頭註解即文件）
   assemble.py             混音 + 正規化 + 轉 .m4a
   master.py               BS.1770-4 響度量測與正規化
   speedup.py              WSOLA 變速（給 assemble.py 用）
-  shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）與章節硬檢查（首章必為 00:00）
+  shownotes.py            產出 SHOWNOTES.md（原文連結附 UTM，契約 6）、chapters.json 與章節硬檢查（首章必為 00:00；三種章節來源零誤差）
+  transcript.py           產出 WebVTT／純文字逐字稿（時間取自 MIX.json）與檢查
   brand.py                節目層級常數：口播名 name 與上架名 feed_title（分開，見 docs/DISTRIBUTION.md 第二節）、網址、簡介、交付速度
   publish_rss.py          自管 RSS 發布與回執（預設 dry-run）
   feed_render.py          RSS 渲染與驗證；feed_repo_template/ 是發布 repo 的範本
   analytics.py            每週量測快照（唯讀 gh API＋選填平台 CSV）、--summary、--diff
 metrics/snapshots/        每週快照 YYYY-MM-DD.json（進版控），供根目錄 analytics 唯讀彙整
 feed/state.json           發布紀錄（進版控）；feed/<lang>/ 是 dry-run 預覽（gitignore）
-tests/                    單元測試（unittest，不花錢、不連網）
+tests/                    單元測試（pytest，不花錢、不連網）
 assets/voice/             Johnny 的原音（gitignore，正本在主 clone）
 music/                    片頭、轉場、片尾成品；source/ 為授權原曲，cut.py 重切
 thumbnail/                節目封面（中英共用），cover-3000.jpg 為上傳用
@@ -133,7 +134,7 @@ docs/                     見上方「要做什麼就讀什麼」
 
 1. **開工**（派工時 Root 可能已備好 worktree，先檢查；Johnny 直接指派而沒有 worktree 時，照根目錄 `AGENTS.md` §3 自己開）：在 worktree 裡 `git submodule update --init --remote blog`；軟連結主 clone 的原音，TTS 才能合成：`mkdir -p assets/voice && ln -s /Users/johnnyhwu/Desktop/datasciocean/repos/datasciocean-podcast/assets/voice/reference1.wav assets/voice/`。`.env` 等發布時再連（`docs/DISTRIBUTION.md` 第六節）。
 2. **開 PR 前：** `git fetch origin && git merge origin/main`。改了 skill、腳本或跨 repo 介面，**同一個 PR 同步更新本檔**。
-3. **檢查：** 單元測試只涵蓋章節規則、排程範本、量測快照與 TTS 前處理和挑軌：`uv run python -m unittest discover -s tests`。其餘沒有自動測試，改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`shownotes.py --check`、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 要實測就用 `--only` 輸出到暫存目錄。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
+3. **檢查：** 單元測試只涵蓋章節規則、逐字稿、RSS 逐字稿與章節標籤、排程範本、量測快照與 TTS 前處理和挑軌：`uv run python -m pytest`。其餘沒有自動測試，改了 `pipeline/` 就拿既有集數比對改動前後的輸出。`validate.py`、`rescore.py`（不加 `--write`）、`shownotes.py --check`、`transcript.py --check`、`publish_rss.py`（不加 `--confirm`）不會動到成品；**`verify.py`、`stitch.py`、`assemble.py`、`shownotes.py`、`transcript.py` 會就地覆寫**，先把 `out/<slug>/<lang>` 複製到暫存目錄（保留 `<slug>/<lang>` 形狀）再對副本跑。已發布的 `.m4a` 絕不重混覆寫：大小一變，Release 核對就會失敗，之後每一集都發布不了。`tts.py` 要實測就用 `--only` 輸出到暫存目錄。較舊的已發布集數（ep001–ep009）早於現行規則，`validate.py` 不過是正常的，**不要回頭改稿**。
 4. **收工：** 成品照 SKILL 步驟 10 移到主 clone 的 `out/<slug>/`，用 `rm` 移除 `.env` 與原音的軟連結（先 `ls -l` 確認是連結，不是正本），回報 PR 網址後停下。合併與移除 worktree 由 Root 做。
 
 一律用**繁體中文**與 Johnny 溝通。**預設一路做完，最後一次交付總結**；他明講「逐步確認」才逐步回報。

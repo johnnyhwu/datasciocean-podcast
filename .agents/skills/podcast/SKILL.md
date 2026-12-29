@@ -1,6 +1,6 @@
 ---
 name: podcast
-description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，預設只出中文版，英文版要使用者明講才做。使用者說「我想把 XXX 文章轉成 podcast」「做一集 XXX」「做個英文版」時使用。涵蓋更新與深讀文章、設計敘事弧線與寫逐字稿 JSON、結構驗證與雙維度冷讀、本機 VoxCPM2 合成、Whisper 回轉驗證、純 numpy 混音與 -19 LUFS 正規化、輸出交付檔與 show notes，以及公開前的發布 dry-run。
+description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，預設只出中文版，英文版要使用者明講才做。使用者說「我想把 XXX 文章轉成 podcast」「做一集 XXX」「做個英文版」時使用。涵蓋更新與深讀文章、設計敘事弧線與寫逐字稿 JSON、結構驗證與雙維度冷讀、本機 VoxCPM2 合成、Whisper 回轉驗證、純 numpy 混音與 -19 LUFS 正規化、輸出交付檔、show notes、章節檔與逐字稿，以及公開前的發布 dry-run。
 ---
 
 # 製作一集 DataSci Ocean Podcast
@@ -13,7 +13,7 @@ description: 把 Johnny 部落格的一篇技術文章做成完整的 podcast，
 
 ```
 episodes/<slug>/   meta.json、zh.json、（選用）en.json     進版控
-out/<slug>/zh/     音檔、報告、SHOWNOTES.md                不進版控
+out/<slug>/zh/     音檔、報告、SHOWNOTES.md、章節檔與逐字稿  不進版控
 ```
 
 ## 工作模式：預設一路做完
@@ -201,15 +201,20 @@ uv run python pipeline/assemble.py out/<slug>/zh \
 
 ---
 
-## 步驟 9：產出 Show Notes（每個語言）
+## 步驟 9：產出 Show Notes、章節檔與逐字稿（每個語言）
 
 文案在步驟 5.6 就已寫好並冷讀過。**混音完再跑**，章節時間戳才會讀到 `MIX.json` 的真實位置（片頭與轉場會把時間軸往後推）：
 
 ```bash
-uv run python pipeline/shownotes.py out/<slug>/zh
+uv run python pipeline/shownotes.py out/<slug>/zh     # SHOWNOTES.md + chapters.json
+uv run python pipeline/transcript.py out/<slug>/zh    # <slug>-zh.vtt + <slug>-zh.txt
 ```
 
 看它印出的截斷預覽、00:00 開場章與 `⚠`，照 `reference/SHOWNOTES.md` 修 `meta.json` 後重跑。原文連結會自動附 UTM（根目錄契約 6）。
+
+- **`chapters.json` 不要手改：** 它由 `SHOWNOTES.md` 的文字章節解析而來，RSS 的 `psc:chapters` 也是。三份的時間與標題有任何差異，發布 dry-run 就會擋下。
+- **逐字稿：** 每段起訖取自 `MIX.json`，段內各句按字數比例估算。重混或改稿後要重跑 `transcript.py`。
+- 新集數缺這三個檔（`.vtt`、`.txt`、`chapters.json`）就過不了發布 dry-run。
 
 ---
 
@@ -218,7 +223,7 @@ uv run python pipeline/shownotes.py out/<slug>/zh
 依序做：
 
 1. **清理暫存檔：** 刪除本次實驗腳本、`out/<slug>/tts_*.log`、`out/<slug>/<lang>/TIMELINE.md`（跑過 `stitch.py` 才有）、`out/<slug>/listen/`（還要請使用者試聽就留著，總結裡註明）、重複母帶、`.DS_Store`（刪前先 `ls` 確認）。
-   **保留** `b*.wav`（重骰用）、`report.json`、`MIX.json`、`SHOWNOTES.md`、最終 `.m4a` 與 `.wav`。
+   **保留** `b*.wav`（重骰用）、`report.json`、`MIX.json`、`SHOWNOTES.md`、`chapters.json`、逐字稿 `.vtt` 與 `.txt`、最終 `.m4a` 與 `.wav`。
 2. **成品移到主 clone：** 在 worktree 裡做的，把整個 `out/<slug>` 移到主 clone 的 `out/`。目的地已有同名目錄就停下來問，不要覆蓋：
    ```bash
    MAIN=/Users/johnnyhwu/Desktop/datasciocean/repos/datasciocean-podcast

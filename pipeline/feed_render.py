@@ -15,7 +15,10 @@
     <lang>/channel.json   節目層級欄位(title、language、owner_email、image、feed_url…)
     <lang>/episodes.json  全部已上傳的集數(含排程中的),每筆含 guid、title、
                           description_html、link、pub_date(RFC 2822)、enclosure_url、
-                          length、type、duration(HH:MM:SS)、episode
+                          length、type、duration(HH:MM:SS)、episode;
+                          選填 transcript_url、chapters_url、
+                          chapters([{start 秒, title}])
+    <lang>/transcripts/、<lang>/chapters/   逐字稿與 JSON 章節檔,feed.xml 會連過去
     <lang>/feed.xml       本支的產出
 
 用法(在發布 repo 根目錄):
@@ -34,13 +37,19 @@ NS = {
     "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd",
     "atom": "http://www.w3.org/2005/Atom",
     "content": "http://purl.org/rss/1.0/modules/content/",
+    "podcast": "https://podcastindex.org/namespace/1.0",
+    "psc": "http://podlove.org/simple-chapters",
 }
 for _p, _u in NS.items():
     ET.register_namespace(_p, _u)
 I = "{%s}" % NS["itunes"]
 A = "{%s}" % NS["atom"]
 C = "{%s}" % NS["content"]
+P = "{%s}" % NS["podcast"]
+PSC = "{%s}" % NS["psc"]
 MIME = "audio/x-m4a"
+TRANSCRIPT_MIME = "text/vtt"
+CHAPTERS_MIME = "application/json+chapters"
 
 
 def pub_dt(ep: dict) -> datetime:
@@ -59,6 +68,12 @@ def _sub(parent, tag, text=None, **attrs):
     if text is not None:
         e.text = str(text)
     return e
+
+
+def psc_start(secs) -> str:
+    """Podlove Simple Chapters 的 start:HH:MM:SS.mmm。"""
+    ms = round(secs * 1000)
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}.{ms % 1000:03d}"
 
 
 def render(channel: dict, due: list) -> bytes:
@@ -105,8 +120,50 @@ def render(channel: dict, due: list) -> bytes:
         _sub(it, I + "episodeType", "full")
         _sub(it, I + "explicit", "false")
         _sub(it, I + "image", href=channel["image"])
+        if e.get("transcript_url"):
+            _sub(it, P + "transcript", url=e["transcript_url"], type=TRANSCRIPT_MIME,
+                 language=channel["language"])
+        if e.get("chapters_url"):
+            _sub(it, P + "chapters", url=e["chapters_url"], type=CHAPTERS_MIME)
+            psc = _sub(it, PSC + "chapters", version="1.2")
+            for c in e["chapters"]:
+                _sub(psc, PSC + "chapter", start=psc_start(c["start"]), title=c["title"])
     ET.indent(rss, space="  ")
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True)
+
+
+def _validate_extras(it, tag: str, language: str) -> list:
+    """逐字稿與章節標籤(選填,舊集數可以沒有)。"""
+    errs = []
+    for t in it.findall("podcast:transcript", NS):
+        if not t.get("url", "").startswith("https://"):
+            errs.append(f"{tag} podcast:transcript url 不是 https")
+        if t.get("type") != TRANSCRIPT_MIME:
+            errs.append(f"{tag} podcast:transcript type 是 {t.get('type')},應為 {TRANSCRIPT_MIME}")
+        if t.get("language") != language:
+            errs.append(f"{tag} podcast:transcript language 是 {t.get('language')},應為 {language}")
+    pc, psc = it.find("podcast:chapters", NS), it.find("psc:chapters", NS)
+    if (pc is None) != (psc is None):
+        errs.append(f"{tag} podcast:chapters 與 psc:chapters 要同時出現")
+    if pc is not None:
+        if not pc.get("url", "").startswith("https://"):
+            errs.append(f"{tag} podcast:chapters url 不是 https")
+        if pc.get("type") != CHAPTERS_MIME:
+            errs.append(f"{tag} podcast:chapters type 是 {pc.get('type')},應為 {CHAPTERS_MIME}")
+    if psc is not None:
+        if psc.get("version") != "1.2":
+            errs.append(f"{tag} psc:chapters version 應為 1.2")
+        chapters = psc.findall("psc:chapter", NS)
+        starts = [c.get("start") or "" for c in chapters]
+        if not all(re.fullmatch(r"\d{2}:[0-5]\d:[0-5]\d\.\d{3}", s) for s in starts):
+            errs.append(f"{tag} psc:chapter start 格式應為 HH:MM:SS.mmm")
+        elif not starts or starts[0] != "00:00:00.000":
+            errs.append(f"{tag} psc:chapters 第一章必須從 00:00:00.000 開始")
+        elif any(b <= a for a, b in zip(starts, starts[1:])):   # 補零後字串順序就是時間順序
+            errs.append(f"{tag} psc:chapters 時間沒有嚴格遞增")
+        if not all((c.get("title") or "").strip() for c in chapters):
+            errs.append(f"{tag} psc:chapter 缺 title")
+    return errs
 
 
 def validate(xml: bytes, language: str, required_guids=(), strict_email=True):
@@ -181,6 +238,7 @@ def validate(xml: bytes, language: str, required_guids=(), strict_email=True):
         if n in nums:
             errs.append(f"{tag} itunes:episode 重複:{n}")
         nums.add(n)
+        errs += _validate_extras(it, tag, language)
 
     lost = sorted(set(required_guids) - guids)
     if lost:
