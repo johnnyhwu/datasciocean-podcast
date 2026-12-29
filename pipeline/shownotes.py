@@ -28,6 +28,7 @@ import soundfile as sf
 sys.path.insert(0, str(Path(__file__).parent))
 from brand import (FOOTER, SHOW, ship_rate)
 from stitch import gap_for          # 停頓規則只有一份,時間戳才對得上音檔
+from validate import LEAD_BRACKET, TITLE_CUT, check_title   # 標題規則也只有一份
 
 
 def append_utm(url: str, *, source: str, medium: str, campaign: str, content: str | None = None) -> str:
@@ -83,26 +84,24 @@ def timeline(out_dir: Path, rows):
 
 # app 列表與搜尋預覽會截斷,所以直接把截斷後的樣子印出來。這比訂字數上限
 # 有用:重點不是「幾個字」,是切掉之後還剩什麼。中英的每字元資訊量差三倍,
-# 所以門檻分開。
-TITLE_CUT = {"zh": 25, "en": 45}
+# 所以門檻分開。標題的門檻 TITLE_CUT 在 validate.py。
 SUMMARY_CUT = {"zh": 70, "en": 150}
 
 
-def report_copy(m, article, lang):
-    """把標題與摘要被截斷後的樣子印出來,並提醒關鍵字與條數。
+def report_copy(m, number, lang):
+    """把標題與摘要被截斷後的樣子印出來,並提醒標題規則與條數。
 
     這些都是提醒而不是 gate —— 文案好不好是使用者的判斷,腳本只負責
-    讓他看到聽眾實際會看到的東西。真正的 gate 只有章節數。
+    讓他看到聽眾實際會看到的東西。這支的 gate 只有章節;
+    標題的硬檢查在合成前的 validate.py,這裡重印一次,抓之後才改的標題。
     """
     t = m["title"]
     print(f"  標題 {len(t)} 字元:{t}")
     cut = TITLE_CUT[lang]
     if len(t) > cut:
         print(f"    列表只看得到:{t[:cut]}…")
-    # 目錄名用連字號(prompt-repetition),標題照慣例寫成帶空格的名稱,兩種都算有
-    if article.lower().replace("-", " ") not in t.lower().replace("-", " "):
-        print(f"    ⚠ 標題裡沒有「{article}」—— 那是聽眾搜尋時會打的字,"
-              f"而且應該擺在最前面")
+    for w in sum(check_title(t, lang, number), []):
+        print(f"    ⚠ {w}")
 
     first = re.split(r"(?<=[。！？!?])|(?<=[.!?] )", m["summary"].strip())[0]
     print(f"  摘要第一句 {len(first)} 字元:{first}")
@@ -125,7 +124,6 @@ CJK = "\u4e00-\u9fff"
 # 時間戳、小數點、網址不在其中:它們旁邊沒有中文。
 HALF_NEAR_CJK = re.compile(rf"[{CJK}][,?!:;()]|[,?!:;()][{CJK}]")
 FULL_IN_EN = re.compile(r"[，。？！：；（）]")
-LEAD_BRACKET = re.compile(r"^(?:【[^】]*】|\[[^\]]*\])\s*")
 CLAUSE_END = {"zh": re.compile(r"[？?，,：:；;。]"), "en": re.compile(r"[?:,;.]")}
 
 
@@ -395,7 +393,7 @@ def main():
 
     print(f"{slug}/{lang}  第 {meta['number']} 集  {hhmmss(total)}  "
           f"{len(chapters)} 章")
-    report_copy(m, meta["article"], lang)
+    report_copy(m, meta.get("number"), lang)
     report_style(m, [name for _, name in chapters], lang)
     report_chapters(chapters)
     print(f"  00:00 開場章:{chapters[0][1]}")

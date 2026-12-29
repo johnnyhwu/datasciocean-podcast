@@ -50,6 +50,75 @@ NUM_RE = re.compile(r"\d[\d,\.]*%?"
 MAX_NUMS_PER_BEAT = 3
 
 
+# --- 單集標題(規則見 reference/SHOWNOTES.md「標題」) ---
+# 列表與搜尋結果只看得到前 N 字,**包含開頭【名稱】**。中英每字元資訊量差三倍,門檻分開。
+TITLE_CUT = {"zh": 25, "en": 45}
+LEAD_BRACKET = re.compile(r"^(?:【[^】]*】|\[[^\]]*\])\s*")
+# 標題搜尋化從這一集開始硬檢查;更早的集數標題已上架,不回頭改,也不檢查。
+TITLE_RULE_FROM = 19
+# 聽眾會主動打進搜尋框的通用詞(不分大小寫,空格可有可無)。單獨一個「AI」不算:
+# 本節目幾乎每個標題都有它,算進去這項檢查就永遠會過。
+# **缺了合理的通用詞就直接加進這裡**;論文自創的名稱與縮寫不要加。
+SEARCH_TERMS = {
+    "zh": ("AI 代理", "AI 助理", "AI 助手", "AI 客服", "AI 工具", "AI 模型", "AI 記憶",
+           "AI 搜尋", "AI 影片", "AI 寫程式", "寫程式", "生成式 AI", "人工智慧",
+           "AI Agent", "Agent", "ChatGPT", "GPT", "Claude", "Gemini", "DeepSeek",
+           "OpenAI", "LLM", "語言模型", "推理模型", "開源模型", "提示詞", "Prompt",
+           "RAG", "知識庫", "AI 幻覺", "機器學習", "深度學習", "強化學習", "微調",
+           "Token", "自動化"),
+    "en": ("AI agent", "agent", "AI assistant", "AI coding", "coding", "AI memory",
+           "AI model", "AI tool", "ChatGPT", "GPT", "Claude", "Gemini", "DeepSeek",
+           "OpenAI", "LLM", "language model", "prompt", "RAG", "hallucination",
+           "machine learning", "deep learning", "reinforcement learning",
+           "fine-tuning", "token", "automation"),
+}
+PAIN_RE = {"zh": re.compile(r"為什麼|為何|怎麼|如何"),
+           "en": re.compile(r"\b(?:why|how)\b", re.I)}
+
+
+def search_term_end(title, lang):
+    """最早收尾的通用搜尋詞,回傳它結束在第幾字;沒有就回傳 None。"""
+    ends = []
+    for term in SEARCH_TERMS[lang]:
+        # 前後不能接英數,AgentOpt 才不會被當成 Agent;英文允許複數。
+        rx = (r"(?<![A-Za-z0-9])" + r"\s*".join(map(re.escape, term.split()))
+              + r"s?(?![A-Za-z0-9])")
+        hit = re.search(rx, title, re.I)
+        if hit:
+            ends.append(hit.end())
+    return min(ends, default=None)
+
+
+def check_title(title, lang, number):
+    """標題搜尋化檢查,回傳 (errs, warns)。TITLE_RULE_FROM 之前的集數一律略過。"""
+    if isinstance(number, int) and number < TITLE_RULE_FROM:
+        return [], []
+    errs, warns = [], []
+    cut = TITLE_CUT[lang]
+    lead = LEAD_BRACKET.match(title)
+    if not lead:
+        errs.append("標題開頭要保留【名稱】(英文版用 [Name])")
+    hook = title[lead.end():] if lead else title
+
+    end = search_term_end(title, lang)
+    if end is None or end > cut:
+        where = "整個標題都沒有" if end is None else f"第 {end} 字才出現完"
+        errs.append(f"標題前 {cut} 字(含【名稱】)沒有通用搜尋詞({where}):{title[:cut]}"
+                    f" —— 換成聽眾會搜的詞,單獨的「AI」不算;"
+                    f"確實通用卻不在清單裡就加進 validate.py 的 SEARCH_TERMS")
+    if not PAIN_RE[lang].search(hook):
+        want = "為什麼／怎麼" if lang == "zh" else "why / how"
+        errs.append(f"標題【名稱】之後要有「{want}」的痛點句")
+
+    if lang == "zh":        # 英文標題全是英文詞,這項沒有意義
+        known = {w.lower() for t in SEARCH_TERMS["zh"] for w in re.findall(r"[A-Za-z]+", t)}
+        odd = [w for w in re.findall(r"[A-Za-z][A-Za-z0-9\-]*", hook)
+               if w.lower() not in known and not w.lower().startswith(COMMON_TERMS)]
+        if odd:
+            warns.append("標題【名稱】之後有英文詞,是論文名稱或縮寫就改成白話:" + "、".join(odd))
+    return errs, warns
+
+
 def first_terms(items):
     """每個英文術語(連續英文詞視為一個詞組)第一次出現的 beat。回傳 [(term, beat_id)]。"""
     seen, out = set(), []
@@ -200,6 +269,18 @@ def check_slug(ep_dir: Path):
     return errs, warns
 
 
+def check_meta_title(ep_dir: Path, lang):
+    """meta.json 或該語言的標題還沒寫只提醒不擋(文案在步驟 5.6 才寫)。"""
+    meta = ep_dir / "meta.json"
+    if not meta.exists():
+        return [], []            # check_slug 已經提醒過
+    d = json.loads(meta.read_text())
+    title = d.get(lang, {}).get("title")
+    if not title:
+        return [], [f"meta.json 還沒有 {lang}.title,無法檢查標題"]
+    return check_title(title, lang, d.get("number"))
+
+
 def main():
     p = Path(sys.argv[1])
     items = json.loads(p.read_text())
@@ -207,7 +288,8 @@ def main():
         [x.get("text", "") for x in items])
     errs, warns, c, L, cfg = check(items, lang)
     s_errs, s_warns = check_slug(p.resolve().parent)
-    errs, warns = s_errs + errs, s_warns + warns
+    t_errs, t_warns = check_meta_title(p.resolve().parent, lang)
+    errs, warns = s_errs + t_errs + errs, s_warns + t_warns + warns
 
     tot = sum(L)
     lo, hi = cfg["cpm"]

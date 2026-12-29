@@ -114,7 +114,7 @@ JSON 陣列格式：
 uv run python pipeline/validate.py episodes/<slug>/zh.json
 ```
 
-語言自動判斷；第一行會印出估算長度與**預估合成時間**。集數命名也在這裡檢查，`meta.json` 還沒寫時只提醒。
+語言自動判斷；第一行會印出估算長度與**預估合成時間**。集數命名與單集標題也在這裡檢查，`meta.json` 還沒寫時只提醒。
 - 所有 `✗` 必修，但**用有張力的內容修**（補反問、轉折或生活畫面），絕不用空洞的「小結一下」湊數。
 - 檢查中文稿兩條 `⚠`：「英文術語首次出現」（確認已嵌入式白話、通俗或刪掉）與「單段數字超過 3 個」（只留必記數字）。
 
@@ -127,7 +127,7 @@ uv run python pipeline/validate.py episodes/<slug>/zh.json
 1. **步驟 5.5：逐字稿聽覺冷讀**（`COLD-READ.md` 第一節）。修完重跑 `validate.py`。
 2. **步驟 5.6：Show Notes 文案與冷讀。** 先依 `reference/SHOWNOTES.md` 寫好 `episodes/<slug>/meta.json`，再照 `COLD-READ.md` 第二節冷讀。抓到期待落差時，**回頭一起修稿子**（特別是 hook、payoff 與收尾），修完重跑 `validate.py`。
 
-兩關的回饋都處理完後，**再跑一次 `validate.py`**（這時 `meta.json` 已存在，才會真的核對集數編號），沒有 `✗` 就直接進步驟 6。
+兩關的回饋都處理完後，**再跑一次 `validate.py`**（這時 `meta.json` 已存在，才會真的核對集數編號與標題搜尋化規則），沒有 `✗` 就直接進步驟 6。
 
 ---
 
