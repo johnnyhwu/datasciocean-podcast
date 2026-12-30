@@ -205,6 +205,14 @@ uv run python pipeline/publish_rss.py --episode <slug> --receipt-url <單集連�
 
 不是發新集、但動到公開 feed 的變更記在這裡，新的放上面。
 
+### 2026-12-30：回補 ep001–ep018 逐字稿與章節檔
+
+Johnny 同意後推送，發布 repo commit `76916a2`（前一版 `fbe35d5`，要還原就從那裡取舊內容）。
+
+- 18 集（含排程中的 ep016–ep018）都補上 `.vtt`、`.txt` 與 JSON 章節檔；feed 內 15 集多了 `podcast:transcript`、`podcast:chapters`、`psc:chapters`，排程中的 3 集到期時由 Actions 帶著標籤編入。`build_feed.py` 與 `README.md` 同步。
+- 拿掉新標籤後，整份 `feed.xml` 與前一版相同：guid、`pubDate`、標題、說明、音檔網址與大小都沒有變。
+- 逐字稿照音檔如實呈現，所以 ep001–ep009 的文字含有當時口播的「聲音是用 AI 合成的」一句（show notes 沒有）。
+
 ### 2026-12-27：上架名、00:00 首章、排程範本
 
 Johnny 同意後推送，發布 repo commit `013492f`（前一版 `9d980d5`，要還原就從那裡取舊內容）。

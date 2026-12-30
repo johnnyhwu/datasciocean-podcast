@@ -13,7 +13,8 @@
         "anchor_length": 22517295,
         "length": 22517295,
         "duration_s": 1434.15,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep012-videojev": {
         "guid": "e611b2b3-6789-4cf6-9fb0-98bbaa026ea3",
@@ -26,7 +27,8 @@
         "anchor_length": 17929752,
         "length": 17929752,
         "duration_s": 1140.69,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep011-is-bash-all-you-need": {
         "guid": "69010816-efc9-427c-96dc-c6aa82beb876",
@@ -39,7 +41,8 @@
         "anchor_length": 19051890,
         "length": 19051890,
         "duration_s": 1214.27,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep010-jevact": {
         "guid": "98ef77b7-5244-4446-80f1-e5e95cd6bb9c",
@@ -52,7 +55,8 @@
         "anchor_length": 20692903,
         "length": 20692903,
         "duration_s": 1316.56,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep009-agentopt": {
         "guid": "0fa90250-522b-4bcc-b7a1-f82966b47fdf",
@@ -65,7 +69,8 @@
         "anchor_length": 21611741,
         "length": 21611741,
         "duration_s": 1382.06,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep008-verbalized-sampling": {
         "guid": "a37158ad-1107-4a17-8471-112bb275bfa3",
@@ -78,7 +83,8 @@
         "anchor_length": 18523926,
         "length": 18523926,
         "duration_s": 1186.07,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep007-claude-code": {
         "guid": "d67c051d-1b53-4b60-9a96-e44721d0fb44",
@@ -91,7 +97,8 @@
         "anchor_length": 23273121,
         "length": 23273121,
         "duration_s": 1485.38,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep006-prompt-repetition": {
         "guid": "472916bf-dda9-4c41-b4f4-da37737522a0",
@@ -104,7 +111,8 @@
         "anchor_length": 21632833,
         "length": 21632833,
         "duration_s": 1379.0,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep005-adaptive-chunking": {
         "guid": "9b79d5a7-5250-4d26-8edb-52a9aa3a8312",
@@ -117,7 +125,8 @@
         "anchor_length": 27417003,
         "length": 27417003,
         "duration_s": 1746.56,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep004-skillopt": {
         "guid": "b5a69828-430f-4abb-b619-682a3952298b",
@@ -130,7 +139,8 @@
         "anchor_length": 26888098,
         "length": 26888098,
         "duration_s": 1712.6,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep003-wikiskill": {
         "guid": "59cbfb46-26ef-4063-8e3c-382ac67e4fda",
@@ -143,7 +153,8 @@
         "anchor_length": 29336684,
         "length": 29336684,
         "duration_s": 1868.88,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep002-jev-overview": {
         "guid": "408f86fa-854d-4ed1-a9fb-957b11c20d12",
@@ -156,7 +167,8 @@
         "anchor_length": 33821698,
         "length": 33821698,
         "duration_s": 2151.897,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep001-mem0": {
         "guid": "bf669f7f-8875-47f9-9daf-5f484cd731f2",
@@ -169,7 +181,8 @@
         "anchor_length": 25368165,
         "length": 25368165,
         "duration_s": 1616.427,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep014-coding-agents-spend-your-money": {
         "guid": "972bc670-c990-5f01-b63b-48ee7d82a400",
@@ -178,7 +191,8 @@
         "release_tag": "ep014-zh",
         "length": 19726361,
         "duration_s": 1255.52,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep015-always-on-agents": {
         "guid": "ecf17dfc-2a60-552b-8214-180b33e8fd15",
@@ -187,7 +201,8 @@
         "release_tag": "ep015-zh",
         "length": 24627086,
         "duration_s": 1566.95,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep016-harness-tax": {
         "guid": "c2605acb-c7f4-512d-aa9f-04f870988b1b",
@@ -196,7 +211,8 @@
         "release_tag": "ep016-zh",
         "length": 21714263,
         "duration_s": 1381.98,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep017-active-saddler": {
         "guid": "b5e03b91-0f78-5269-b1fe-c649d7d8987c",
@@ -205,7 +221,8 @@
         "release_tag": "ep017-zh",
         "length": 22408313,
         "duration_s": 1425.37,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       },
       "ep018-demystifying-agent-skills": {
         "guid": "70c07e32-1ae6-5cdf-b59a-2ff5ef0f082a",
@@ -214,7 +231,8 @@
         "release_tag": "ep018-zh",
         "length": 19191364,
         "duration_s": 1229.284,
-        "uploaded": true
+        "uploaded": true,
+        "text_assets": true
       }
     },
     "migrated_from": {
