@@ -89,9 +89,11 @@ class PublishDue(unittest.TestCase):
         self.assertIn("第 1 次", r.stdout)
         self.assertEqual(self.commits(), 2)
 
-    def test_cron_covers_saturday_every_30_min(self):
+    def test_cron_covers_tue_thu_sat_every_30_min(self):
+        crons = re.findall(r'cron: "(\S+) (\S+) \* \* (\S+)"', WORKFLOW)
+        self.assertEqual({days for _, _, days in crons}, {"2,4,6"})
         slots = set()
-        for minute, hour in re.findall(r'cron: "(\S+) (\S+) \* \* 6"', WORKFLOW):
+        for minute, hour, _ in crons:
             lo, _, hi = hour.partition("-")
             for h in range(int(lo), int(hi or lo) + 1):
                 slots |= {h * 60 + int(m) for m in minute.split(",")}
