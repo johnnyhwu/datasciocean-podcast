@@ -233,6 +233,16 @@
         "duration_s": 1229.284,
         "uploaded": true,
         "text_assets": true
+      },
+      "ep019-harness-design-coding-agents": {
+        "guid": "024869f1-becf-5b03-b0cc-698a9f16fddc",
+        "pub_date": "Tue, 05 Jan 2027 09:00:00 +0800",
+        "title": "【AI 寫程式】為什麼給太多工具反而更貴？拔掉專用功能帳單直接砍半",
+        "release_tag": "ep019-zh",
+        "length": 22238053,
+        "duration_s": 1417.891,
+        "text_assets": true,
+        "uploaded": true
       }
     },
     "migrated_from": {

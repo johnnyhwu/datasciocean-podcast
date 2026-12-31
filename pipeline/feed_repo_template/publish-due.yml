@@ -1,13 +1,13 @@
 # 由 datasciocean-podcast/pipeline/feed_repo_template/ 產生,改那邊再 --confirm 推送。
-# 每週六台北 08:37 起每 30 分鐘,把 pubDate 到期的集數編進 <lang>/feed.xml(音檔早已在 Releases)。
+# 每週二、四、六台北 08:37 起每 30 分鐘,把 pubDate 到期的集數編進 <lang>/feed.xml(音檔早已在 Releases)。
 # GitHub 的排程常延遲數小時或漏跑,所以排很多次;重跑是冪等的,沒有新到期的集數就不 commit。
 name: publish-due
 
 on:
   schedule:
     # cron 是 UTC。避開整點與半點:GitHub 在整點負載最高,最容易延遲
-    - cron: "37 0 * * 6"        # 台北週六 08:37
-    - cron: "7,37 1-10 * * 6"   # 台北週六 09:07–18:37,每 30 分鐘
+    - cron: "37 0 * * 2,4,6"        # 台北週二/四/六 08:37
+    - cron: "7,37 1-10 * * 2,4,6"   # 台北週二/四/六 09:07–18:37,每 30 分鐘
   workflow_dispatch:
 
 permissions:
