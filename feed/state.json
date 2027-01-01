@@ -243,6 +243,16 @@
         "duration_s": 1417.891,
         "text_assets": true,
         "uploaded": true
+      },
+      "ep020-bitter-lesson-tool-calling": {
+        "guid": "87dfb82c-cf9b-5b18-98ab-0c2e04ab2f99",
+        "pub_date": "Thu, 07 Jan 2027 09:00:00 +0800",
+        "title": "【AI 代理】讓 AI 寫程式辦事，為什麼有時更燒 Token？跟填 JSON 表單怎麼選",
+        "release_tag": "ep020-zh",
+        "length": 17921613,
+        "duration_s": 1146.062,
+        "text_assets": true,
+        "uploaded": true
       }
     },
     "migrated_from": {
