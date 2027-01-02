@@ -216,7 +216,7 @@
       },
       "ep017-active-saddler": {
         "guid": "b5e03b91-0f78-5269-b1fe-c649d7d8987c",
-        "pub_date": "Sat, 09 Jan 2027 09:00:00 +0800",
+        "pub_date": "Tue, 12 Jan 2027 09:00:00 +0800",
         "title": "【ActiveSaddler】AI 該先練哪幾題？用心排好的課表，竟贏不了隨便洗牌",
         "release_tag": "ep017-zh",
         "length": 22408313,
@@ -251,6 +251,16 @@
         "release_tag": "ep020-zh",
         "length": 17921613,
         "duration_s": 1146.062,
+        "text_assets": true,
+        "uploaded": true
+      },
+      "ep021-no-need-long-context": {
+        "guid": "e97bf8d3-c879-5b68-96ca-7082c2375e19",
+        "pub_date": "Sat, 09 Jan 2027 09:00:00 +0800",
+        "title": "【超長 Context】AI 代理聊久就忘怎麼辦？為什麼幫它壓縮記憶，帳單有時反而更貴",
+        "release_tag": "ep021-zh",
+        "length": 18546644,
+        "duration_s": 1186.422,
         "text_assets": true,
         "uploaded": true
       }
